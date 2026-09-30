@@ -57,11 +57,79 @@ Short dated entries: what was decided, and why. Newest last.
 
 ## Flagged for later milestones
 
-- **M1: evaluate status on the displayed value.** Values display to 1 decimal. Rating the status
-  on the rounded value means a CVA shown as "50.0°" can never be labelled borderline.
-- **M1: partially sourced ranges.** calcaneal_vertical (borderline bounds) and knee_sagittal
-  (flexion side) mix a cited bound with a PLACEHOLDER bound. Plan: `validated: false` plus a
-  `sourceNote` naming which bound is the placeholder.
+- **M1 (done): evaluate status on the displayed value**, and mark partially sourced ranges
+  `validated: false` with a note. See the M1 entries below.
 - **M7: offline model availability.** A CacheFirst runtime route only stores the model and WASM
   after first use. For "works offline after the first load", warm that cache in the background
   after the first visit (only the SIMD or no-SIMD WASM pair the browser will use).
+
+## 2026-10-01 · M1
+
+- **Core layout.** `src/core/geometry` (vectors, angles, level frame, vertical reference, scale),
+  `src/core/protocols` (keypoint indices, view and landmark registry, estimators, templates,
+  facing direction, initial landmarks, view review and finalize checks) and
+  `src/core/measurements` (definitions, registry, engine, defaults, evaluation, observations,
+  improvement). Other layers import from `@/core`.
+- **Degenerate geometry is reported, not zeroed.** Primitives return NaN for zero-length vectors
+  or coincident points (`atan2(0, 0)` would silently give 0), and the engine reports
+  `reason: 'degenerate'`. Other reasons: `missing-view`, `excluded`, `missing-landmarks`,
+  `needs-calibration`.
+- **Rounding.** Status is rated on the value as displayed (1 decimal), so "50.0°" is never
+  borderline. Comparisons and the right-vs-left difference also use displayed values.
+- **Range model.** Borderline bounds enclose the normal range. An unset normal bound is
+  unbounded; an unset borderline bound falls back to the normal bound (no band on that side).
+  So "normal 0–30, borderline -10 to 0" (trunk_incline) is stored as normal 0–30 plus
+  borderlineMin -10, and "normal ≥ 50, borderline 48–50" as normalMin 50 plus borderlineMin 48. A
+  row with no normal bound at all is unrated.
+- **Symmetric means lowerAbs.** Ranges for "lower abs(v)" measurements compare abs(value). The
+  signed "-10 to 10" defaults (thigh_angle, forearm_angle) are stored as abs ≤ 10, which is
+  equivalent. The M5 settings form should only offer magnitude bounds for these.
+- **Range precedence is per (measurement, sex) cell**, matching the Settings table: clinic row
+  for the patient's sex, then the default for that sex, then the clinic `any` row, then the
+  default `any`. Other and unspecified sex use `any` only. Clinic rows count as validated.
+- **Validated flags.** Ranges that mix a cited bound with a placeholder bound (calcaneal_vertical
+  borderline, knee_sagittal flexion side) are `validated: false`, with a note saying which part is
+  the placeholder. The q_angle `any` row (12–18, the union) is `validated: true`: it is derived
+  from the cited ranges and the spec does not mark it PLACEHOLDER.
+- **Plumb lines.** `plumbOffsetPx` (level-frame px, positive image-right) applies to every plumb
+  line, including the front and back views, since the editor's plumb line is draggable in all
+  views. Signs follow the spec's raw image-right convention, with side words from the view: front
+  - means the patient's left, back + means the patient's right, side views + means anterior.
+- **Shoulder height in cm.** Only `shoulder_level_ant` gets the secondary cm value (positive =
+  left higher), and only when calibrated, as the spec says. `shoulder_level_post` doesn't.
+- **knee_sagittal side test.** The sign is the side of the GT–LM line the LFE is on, taken at the
+  LFE's height, times anteriorSign. It is degenerate when GT and LM are level.
+- **Facing direction** uses image x, and only keypoints with visibility ≥ 0.5 (the post-capture
+  check's threshold). Nose–ear, then toe–heel, then the view default.
+- **Initial landmarks.** Estimators work in the level frame, so "up" and "posterior" follow the roll
+  correction. A landmark whose keypoints are missing falls back to its template position.
+  Manual-only landmarks (ASIS_S, PSIS_S, SCR_TOP, SCR_MID) are never auto-placed, not even from a
+  template. Otherwise optional measurements would report values from unplaced points.
+- **Templates.** posterior_feet uses the spec's numbers. The other views use rough proportions
+  for a figure spanning 84 % of the image height (sitting: image fractions). These are
+  placement guesses, not clinical values; all tunable constants are in
+  `src/core/protocols/constants.ts`.
+- **Deferred to M3.** Left/right sanity and near-side selection belong to `pose/postprocess.ts`
+  (SPEC §7). `initialLandmarks` takes the resulting `nearSide` and `anteriorSign`, and facing
+  derivation (needed for golden test 3) is already in core.
+- **Observation wording.** Level measurements follow the spec's example ("Shoulders (front view):
+  right side lower by 2.9°.") with no reference; everything else ends with "(reference …)". CVA
+  below range reads "Forward head posture (…): CVA 42.3° (reference ≥ 50°).". Side-view
+  sentences carry the side in the view phrase; bilateral front, back and heel sentences start
+  with Right/Left. A calibrated shoulder level adds the height in cm. All text stays editable.
+- **Improvement.** The 1° / 0.5 cm threshold applies to the change in the quantity being judged:
+  the value (higher), abs(value) (lowerAbs), or distance to the normal range (towardRange). That
+  is never looser than the raw change, and it avoids calling -0.8° → +0.9° "worse". Returns
+  null when a towardRange measurement has no range.
+- **Finalize checks.** Every non-optional view must be captured or excluded (posterior_feet is
+  optional), and every included view must have all required landmarks confirmed.
+- **Protocol data includes UI text.** View labels and phrases, landmark labels and palpation
+  hints, measurement labels and one-line appendix definitions live in the registries, so the
+  editor and the M6 report appendix read them from core.
+- **Testing.** Property tests use a seeded PRNG in `src/core/test-helpers.ts` rather than a new
+  dependency. Beyond the spec's properties, they also check that mirroring with the facing
+  flipped leaves every side-view measurement unchanged, and that sideways and heel angles change
+  sign. oxlint's Vitest rules allow `expect(value, message)` and treat `expect*` helpers as
+  assertions.
+- **Coverage is enforced.** `npm run check` (and CI) runs Vitest with coverage; `src/core` must
+  stay at 90 % or more for statements, branches, functions and lines.

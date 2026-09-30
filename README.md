@@ -26,7 +26,7 @@ downloads the pose model (about 30 MB) into `public/models/`. Both folders are g
 | ----------------------------------- | ------------------------------------------------------------------------ |
 | `npm run dev`                       | Dev server on http://localhost:5173                                      |
 | `npm run build` / `npm run preview` | Production build into `dist/` and a local preview                        |
-| `npm run check`                     | Typecheck, lint (oxlint + Prettier) and unit tests                       |
+| `npm run check`                     | Typecheck, lint (oxlint + Prettier) and unit tests with coverage         |
 | `npm run test:e2e`                  | Playwright end-to-end tests (run `npx playwright install chromium` once) |
 | `npm run format`                    | Format with Prettier                                                     |
 

@@ -3,7 +3,10 @@
   "plugins": ["react", "typescript", "oxc", "jsx-a11y", "vitest"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    // Vitest's expect(value, message) takes a message; helpers named expect* assert.
+    "vitest/valid-expect": ["warn", { "maxArgs": 2 }],
+    "vitest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expect*"] }]
   },
   "ignorePatterns": [
     "dist",

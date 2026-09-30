@@ -1,4 +1,4 @@
-// Core domain types from docs/SPEC.md §3. Pure TypeScript: no React, DOM or storage imports
+// Core domain types (docs/SPEC.md §3). Pure TypeScript: no React, DOM or storage imports
 // (enforced by tsconfig.core.json and the oxlint override for src/core).
 
 export type Protocol = 'standing' | 'sitting'
@@ -14,14 +14,26 @@ export type ViewId =
   | 'sit_right' // the patient's RIGHT side faces the camera
   | 'sit_left'
 
+/** The patient's side (never the image's). */
+export type Side = 'R' | 'L'
+
+export type Sex = 'male' | 'female' | 'other' | 'unspecified'
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export interface ImageSize {
+  width: number
+  height: number
+}
+
 export type LandmarkSource = 'ai' | 'estimated' | 'manual'
 
-export interface Landmark {
+export interface Landmark extends Point {
+  // x, y: px in the stored image, origin top-left, y down
   id: string
-  /** px in the stored image, origin top-left */
-  x: number
-  /** px in the stored image, y points down */
-  y: number
   source: LandmarkSource
   confirmed: boolean
   confidence?: number
@@ -33,6 +45,17 @@ export interface ViewCalibration {
   pxPerCm?: number
   /** side views only: 1 if the patient faces image-right, -1 if image-left */
   anteriorSign?: 1 | -1
-  /** clinician drag offset of the plumb line */
+  /** clinician drag offset of the plumb line, level-frame px (positive = image-right) */
   plumbOffsetPx?: number
+}
+
+/** One BlazePose keypoint, already converted to image px. */
+export interface Keypoint extends Point {
+  visibility: number
+}
+
+/** Pose model output for one person: 33 keypoints in image px. */
+export interface RawPose {
+  keypoints: Keypoint[]
+  model: string
 }

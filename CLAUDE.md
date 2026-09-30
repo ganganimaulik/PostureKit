@@ -34,16 +34,16 @@ konva + react-konva, @react-pdf/renderer, recharts, vite-plugin-pwa.
 The shell's default Node may be 26. Run `nvm use` first (or put `~/.nvm/versions/node/v24.*/bin`
 first on PATH).
 
-| Command                                                | What it does                                                                 |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `npm run dev`                                          | Vite dev server (`predev` runs fetch-models; offline it warns and continues) |
-| `npm run build`                                        | `tsc -b` + production build (`prebuild` runs fetch-models `--strict`)        |
-| `npm run check`                                        | typecheck + oxlint + Prettier check + Vitest. Must pass before every commit  |
-| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core`: node, `app`: jsdom)                                 |
-| `npm run test:e2e`                                     | Playwright (desktop, tablet, phone) against a `--mode e2e` build on :4174    |
-| `npm run format`                                       | Prettier write                                                               |
-| `npm run fetch-models`                                 | Copy MediaPipe WASM and download the pose model into `public/`               |
-| `npx shadcn@4.21.0 add <name>`                         | Add a shadcn component, then run `npm run format`                            |
+| Command                                                | What it does                                                                                                |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                          | Vite dev server (`predev` runs fetch-models; offline it warns and continues)                                |
+| `npm run build`                                        | `tsc -b` + production build (`prebuild` runs fetch-models `--strict`)                                       |
+| `npm run check`                                        | typecheck + oxlint + Prettier check + Vitest with coverage (src/core ≥ 90 %). Must pass before every commit |
+| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core`: node, `app`: jsdom)                                                                |
+| `npm run test:e2e`                                     | Playwright (desktop, tablet, phone) against a `--mode e2e` build on :4174                                   |
+| `npm run format`                                       | Prettier write                                                                                              |
+| `npm run fetch-models`                                 | Copy MediaPipe WASM and download the pose model into `public/`                                              |
+| `npx shadcn@4.21.0 add <name>`                         | Add a shadcn component, then run `npm run format`                                                           |
 
 ## Folder map
 
@@ -83,6 +83,16 @@ local-fixtures/   the user's real test photos (git-ignored)
   `.env.test` and `.env.e2e` set `VITE_POSE_ESTIMATOR=fake`.
 - Prettier: no semicolons, single quotes, width 100. Commit only after `npm run check` passes.
 - Bump `ALGORITHM_VERSION` in `src/config.ts` whenever a formula or estimator constant changes.
+
+## Core API (src/core)
+
+- Registries: `VIEWS` / `PROTOCOLS` (views, landmarks, hints), `MEASUREMENTS` (head-to-foot order),
+  `DEFAULT_RANGES`. UI never hard-codes views, landmarks or formulas; add them to the registries.
+- Pipeline: `initialLandmarks(view, pose, ctx)` → editor → `computeResults(protocol, views)` →
+  `evaluateResults(results, { sex, overrides })` → `generateObservations(evaluated)`;
+  `compareValues` and `bilateralPairs` for compare and the R-vs-L table; `formatValue` and
+  `formatRange` for display; `reviewView` and `finalizeBlockers` for view status.
+- Result keys are `${id}` or `${id}_r` / `${id}_l`; ranges key on the base id.
 
 ## Gotchas (SPEC §12, plus what we found)
 

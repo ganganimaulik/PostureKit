@@ -28,15 +28,20 @@ budget is 300 kB gzipped (SPEC §11).
 
 ## M1 Core engine
 
-- [ ] Geometry: level frame (roll correction), levelDiff, signedAngle, interior, vertical reference
-- [ ] Protocol registries: views, landmarks (id, label, required/optional, palpation hint)
-- [ ] AI keypoint mapping, estimators (§8.1 constants in one file), posterior_feet template
-- [ ] Every §8.2 and §8.4 measurement with the id/sides scheme (§3), formatters, calibration flags
-- [ ] Defaults with `sourceNote` and `validated`; evaluation (sex-specific over `any`, abs for
-      symmetric measures, unrated)
-- [ ] Observations generator (head to foot); improvement rules (1° / 0.5 cm unchanged)
-- [ ] Golden tests (§8.6) and property tests (rotation, mirroring)
-- [ ] ≥ 90 % coverage of `src/core` (threshold enforced in Vitest)
+- [x] Geometry: level frame (roll correction), levelDiff, signedAngle, interior, vertical
+      reference, scale from two points or patient height
+- [x] Protocol registries: views and landmarks (id, label, required/optional, palpation hint)
+- [x] AI keypoint mapping, estimators (§8.1 constants in `protocols/constants.ts`), default
+      templates, facing direction, initial landmarks, view review and finalize checks
+- [x] Every §8.2 and §8.4 measurement with the id/sides scheme (§3): 24 standing definitions
+      (35 result keys), 10 sitting (20 result keys), with direction words and appendix text
+- [x] Defaults with `sourceNote` and `validated`; evaluation (per-cell precedence, sex-specific
+      over `any`, abs for symmetric measures, rated on the displayed value, unrated)
+- [x] Observations generator (head to foot); improvement rules (1° / 0.5 cm unchanged);
+      right-vs-left pairs
+- [x] Golden tests (§8.6, all 10) and property tests (rotation, mirroring)
+- [x] ≥ 90 % coverage of `src/core`, enforced in `npm run check` (99 % statements, 97 %
+      branches, 100 % functions and lines at M1)
 
 ## M2 Data, patients and settings
 

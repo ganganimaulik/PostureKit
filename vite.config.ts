@@ -35,7 +35,20 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/components/ui/**', 'src/test/**', 'src/**/*.test.{ts,tsx}'],
+      exclude: [
+        'src/components/ui/**',
+        'src/test/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/core/test-helpers.ts',
+        // Type-only modules and barrels have no runtime code to cover.
+        'src/**/index.ts',
+        'src/**/types.ts',
+      ],
+      reporter: ['text-summary', 'html'],
+      // docs/SPEC.md §13 M1: at least 90 % coverage of src/core.
+      thresholds: {
+        'src/core/**': { statements: 90, branches: 90, functions: 90, lines: 90 },
+      },
     },
   },
 })
