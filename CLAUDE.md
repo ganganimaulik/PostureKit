@@ -1,0 +1,120 @@
+# PostureKit
+
+Browser-only PWA for photo-based standing and sitting posture assessments in clinics. One
+clinician, one device, no backend: all data lives in IndexedDB; backups are zip files.
+
+- `docs/SPEC.md`: the build brief, verbatim. It is the source of truth; never edit it.
+- `docs/PROGRESS.md`: milestone checklist. `docs/DECISIONS.md`: dated decisions and deviations.
+
+## Working rules
+
+- One milestone (SPEC §13) per session. Finish it, run `npm run check` (plus `npm run test:e2e`
+  where relevant), update `docs/PROGRESS.md`, commit `M<n>: <summary>` straight to `main`, push,
+  confirm CI is green, then STOP and report: what was built, a manual test checklist, known
+  issues, decisions made, and what you need for the next milestone.
+- Spec ambiguous, or a library behaves differently: choose the simplest option consistent with the
+  spec, log it in `docs/DECISIONS.md`, continue. Ask only for product decisions or irreversible steps.
+- Never invent clinical formulas or reference values. Implement SPEC §8 exactly; anything missing
+  stays "clinic-defined" and gets a DECISIONS.md entry.
+- Never mention GaitON or Auptimo in code, UI copy or reports.
+- Several dependencies are newer than your training data. Read the installed version's types,
+  README or CHANGELOG in `node_modules` before coding against it. Don't guess APIs.
+
+## Stack (installed)
+
+Node 24 (`.nvmrc`), npm 11 · Vite 8.3 (Rolldown) · React 19.3 · TypeScript 6.0 (stay on 6.0.x) ·
+React Router 8.4, data mode · Tailwind 4.3 via `@tailwindcss/vite` · shadcn CLI 4.21 with Base UI
+(`@base-ui/react`, style `base-nova`), lucide-react, sonner, `cn` · `@mediapipe/tasks-vision` 1.0.1 ·
+Vitest 5 + Testing Library + fake-indexeddb · Playwright 1.63 · oxlint 1.86 + Prettier 3.
+Added in later milestones: Dexie 4 + dexie-react-hooks, fflate, zustand, react-hook-form + zod 4,
+konva + react-konva, @react-pdf/renderer, recharts, vite-plugin-pwa.
+
+## Commands
+
+The shell's default Node may be 26. Run `nvm use` first (or put `~/.nvm/versions/node/v24.*/bin`
+first on PATH).
+
+| Command                                                | What it does                                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `npm run dev`                                          | Vite dev server (`predev` runs fetch-models; offline it warns and continues) |
+| `npm run build`                                        | `tsc -b` + production build (`prebuild` runs fetch-models `--strict`)        |
+| `npm run check`                                        | typecheck + oxlint + Prettier check + Vitest. Must pass before every commit  |
+| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core`: node, `app`: jsdom)                                 |
+| `npm run test:e2e`                                     | Playwright (desktop, tablet, phone) against a `--mode e2e` build on :4174    |
+| `npm run format`                                       | Prettier write                                                               |
+| `npm run fetch-models`                                 | Copy MediaPipe WASM and download the pose model into `public/`               |
+| `npx shadcn@4.21.0 add <name>`                         | Add a shadcn component, then run `npm run format`                            |
+
+## Folder map
+
+```
+src/
+  app/            router.tsx (route objects + createAppRouter), layouts/, RouteError, RouteLoading
+  config.ts       APP_NAME, ALGORITHM_VERSION, FEATURES (poseEstimator from VITE_POSE_ESTIMATOR)
+  core/           PURE TS domain: types, geometry, protocols, measurements (M1)
+  pose/           PoseEstimator, mediapipe/fake, postprocess (M3); assets.ts is GENERATED
+  data/           Dexie schema, repositories, backup (M2). The only place that imports Dexie
+  features/       one folder per feature: dashboard, patients, assessments, capture, editor, ...
+  components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
+  hooks/          shared hooks (use-media-query, use-mobile for the shadcn sidebar)
+  lib/            helpers (utils.ts re-exports cn)
+  test/setup.ts   jsdom setup: jest-dom, fake-indexeddb, matchMedia stub
+scripts/          fetch-models.mjs
+e2e/              Playwright specs (tags: @wide = desktop+tablet, @phone = phone)
+public/           mediapipe/<version>/ and models/ are git-ignored, filled by fetch-models
+local-fixtures/   the user's real test photos (git-ignored)
+```
+
+## Conventions
+
+- `src/core` is pure TypeScript: no React, DOM, Node, storage or UI libraries, and no `any`. It
+  imports only from `src/core` (relative or `@/core/...`). Enforced twice: `tsconfig.core.json`
+  (no DOM/Node libs, so `document`/`console` fail `tsc -b`) and the oxlint override.
+- Components and features never import `dexie`, `dexie-react-hooks` or `@/data/db`; they use the
+  repositories and hooks exported from `src/data` (oxlint enforces this).
+- Imports use the `@/` alias (`paths` only: TypeScript 6 makes `baseUrl` a deprecation error).
+- Route pages are named exports; heavy features load through route `lazy` (object form).
+- Pages start with `<PageHeader>`, which also sets the document title (React 19 `<title>`).
+- Layout breakpoints: phone < 768 px (sheet sidebar), tablet 768–1279 px (icon rail), desktop
+  ≥ 1280 px (expanded). Use `useMediaQuery(DESKTOP_QUERY)` / `useIsMobile()`, not ad-hoc listeners.
+- Side words in UI and reports are always the patient's left/right, never the image's.
+- IDs from `crypto.randomUUID()`, timestamps as ISO strings, Blobs (never base64) in storage.
+- Tests live next to the code as `*.test.ts(x)`; core tests run in the `core` Vitest project.
+  `.env.test` and `.env.e2e` set `VITE_POSE_ESTIMATOR=fake`.
+- Prettier: no semicolons, single quotes, width 100. Commit only after `npm run check` passes.
+- Bump `ALGORITHM_VERSION` in `src/config.ts` whenever a formula or estimator constant changes.
+
+## Gotchas (SPEC §12, plus what we found)
+
+- Newer than training data: Vite 8 (Rolldown-based), React Router 8 (ESM-only, import from
+  `react-router`, middleware on by default), Tailwind v4 (CSS-first config, no
+  `tailwind.config.js`), Zod 4, Vitest 5, `@mediapipe/tasks-vision` 1.x, Dexie 4. The create-vite
+  template ships oxlint and TypeScript 6.0. TypeScript 7 exists but parts of the ecosystem don't
+  support it yet: stay on 6.0.x. Check installed versions before coding against them.
+- React Router 8: `RouterProvider` comes from `react-router/dom`; everything else from
+  `react-router`. Lazy routes on first load need a `HydrateFallback` (the root route has one).
+- TypeScript 6 defaults: `strict` on, `types: []`, `noUncheckedSideEffectImports`; `baseUrl` is
+  deprecated. We also enable `noUncheckedIndexedAccess`.
+- shadcn 4 installs `cn` (shadcn's class merger) instead of clsx + tailwind-merge, and imports
+  `shadcn/tailwind.css` (keep `shadcn` as a devDependency). Its sonner wrapper wanted next-themes;
+  ours is light-only. Its sidebar cookie write was removed (no server).
+- npm 11 install-script allowlist: `allowScripts` in package.json (fsevents is denied; it ships a
+  prebuilt binary).
+- MediaPipe coordinates are normalised; image y points down; MediaPipe "left" is the subject's
+  left, which is on the image's right in a front view.
+- MediaPipe joins `${WASM_BASE}/vision_wasm_internal.js` (no trailing slash) and picks the SIMD or
+  no-SIMD build at runtime. The GPU delegate can fail on some devices; fall back to CPU.
+- Apply EXIF orientation before detection.
+- Konva: scale point radius and stroke width by 1 / stage scale; set `pixelRatio` for crisp exports.
+- Safari can clear a site's IndexedDB after 7 days without use; web apps added to the Home Screen
+  are exempt. Call `navigator.storage.persist()`, tell iPad users to add the app to the Home
+  Screen, and nudge backups.
+- Dexie: never edit an existing `db.version()`; add a new version with `upgrade()`. Keep Blobs in
+  their own tables so list queries stay fast. Use fake-indexeddb in Vitest.
+- `navigator.share` needs transient user activation: call it straight from a click handler.
+- DeviceOrientation Euler angles hit gimbal lock when the device is upright; derive roll and pitch
+  from the gravity vector (SPEC §6).
+- react-pdf: pass images as data URLs, register fonts before rendering, check glyph coverage.
+- iOS Safari: `DeviceOrientationEvent.requestPermission()` works only from a user gesture;
+  `getUserMedia` needs a secure context.
+- jsdom has no `matchMedia`; `src/test/setup.ts` stubs it from `window.innerWidth` (default 1024).

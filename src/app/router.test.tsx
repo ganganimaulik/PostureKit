@@ -1,0 +1,87 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { describe, expect, it, vi } from 'vitest'
+import { RouteError } from './RouteError'
+import { routes } from './router'
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+describe('app shell', () => {
+  it('renders the dashboard with the main navigation', async () => {
+    renderAt('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Dashboard', 'Patients', 'Settings'])
+    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('navigates between pages from the sidebar', async () => {
+    const user = userEvent.setup()
+    const router = renderAt('/')
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+
+    await user.click(within(nav).getByRole('link', { name: 'Patients' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Patients' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/patients')
+
+    await user.click(within(nav).getByRole('link', { name: 'Settings' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+  })
+
+  it('shows not found for unknown paths and keeps the shell', async () => {
+    renderAt('/no-such-page')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
+  })
+
+  it('lazy-loads the assessment wizard', async () => {
+    renderAt('/assessments/draft-1/capture')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Assessment' })).toBeInTheDocument()
+    const steps = screen.getByRole('navigation', { name: 'Assessment steps' })
+    expect(within(steps).getByRole('link', { name: /Capture/ })).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+  })
+
+  it('renders clinic setup outside the shell', async () => {
+    renderAt('/setup')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Set up your clinic' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  })
+})
+
+describe('RouteError', () => {
+  it('shows the error message with recovery actions', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Broken = () => {
+      throw new Error('Broken page')
+    }
+    const router = createMemoryRouter([{ path: '/', Component: Broken, ErrorBoundary: RouteError }])
+    render(<RouterProvider router={router} />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Something went wrong')
+    expect(alert).toHaveTextContent('Broken page')
+    expect(within(alert).getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+    expect(within(alert).getByRole('link', { name: 'Go to dashboard' })).toHaveAttribute(
+      'href',
+      '/',
+    )
+    vi.restoreAllMocks()
+  })
+})

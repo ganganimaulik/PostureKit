@@ -1,0 +1,13 @@
+dist
+dist-e2e
+coverage
+playwright-report
+test-results
+blob-report
+public/mediapipe
+public/models
+package-lock.json
+# The build brief is kept verbatim.
+docs/SPEC.md
+# Local Claude Code settings (per machine)
+.claude/settings.local.json
