@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/empty'
 import { useAssessmentContext } from './context'
 
-/** Review (M5) and Report (M6) aren't built yet. */
+/** Report (M6) isn't built yet. */
 export function StepPlaceholder({ step }: { step: string }) {
   const { assessment } = useAssessmentContext()
   return (
@@ -20,15 +20,14 @@ export function StepPlaceholder({ step }: { step: string }) {
       </EmptyHeader>
       <EmptyContent>
         <Link
-          to={`/assessments/${assessment.id}/analyse`}
+          to={`/assessments/${assessment.id}/review`}
           className={buttonVariants({ variant: 'outline' })}
         >
-          Back to analyse
+          Back to review
         </Link>
       </EmptyContent>
     </Empty>
   )
 }
 
-export const ReviewPlaceholder = () => <StepPlaceholder step="Review" />
 export const ReportPlaceholder = () => <StepPlaceholder step="Report" />

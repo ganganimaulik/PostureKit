@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Landmark } from '@/core'
 import { assessmentsRepo, imagesRepo, viewsRepo, type CaptureInput } from './assessments'
 import { db } from './db'
@@ -147,5 +147,88 @@ describe('viewsRepo', () => {
       calibration: { rollCorrectionDeg: 1.5 },
     })
     await expect(viewsRepo.updateLandmarks('missing', [])).rejects.toThrow('not found')
+  })
+})
+
+describe('finalize and reopen', () => {
+  const snapshot = {
+    results: { head_tilt: { value: 2.9, status: 'borderline' as const, range: null } },
+    algorithmVersion: 'posture-test',
+    observations: 'Head (front view): right side lower by 2.9°.',
+    notes: 'Review in 6 weeks.',
+  }
+
+  it('stores the snapshot and makes the assessment read-only', async () => {
+    const assessment = await draft()
+    await viewsRepo.saveCapture(capture(assessment.id))
+    const finalized = await assessmentsRepo.finalize(assessment.id, snapshot)
+    expect(finalized).toMatchObject({ ...snapshot, status: 'finalized' })
+    expect(finalized.finalizedAt).toBeDefined()
+
+    const message = 'This assessment is finalized. Reopen it to make changes.'
+    const [view] = await viewsRepo.listForAssessment(assessment.id)
+    await expect(viewsRepo.updateLandmarks(view!.id, [])).rejects.toThrow(message)
+    await expect(viewsRepo.saveCapture(capture(assessment.id))).rejects.toThrow(message)
+    await expect(viewsRepo.setExcluded(assessment.id, 'posterior', 'x')).rejects.toThrow(message)
+    await expect(assessmentsRepo.update(assessment.id, { complaint: 'x' })).rejects.toThrow(message)
+    await expect(assessmentsRepo.saveReview(assessment.id, { notes: 'x' })).rejects.toThrow(message)
+    await expect(assessmentsRepo.finalize(assessment.id, snapshot)).rejects.toThrow(message)
+  })
+
+  it('reopen goes back to draft and drops the snapshot', async () => {
+    const assessment = await draft()
+    await assessmentsRepo.finalize(assessment.id, snapshot)
+    const reopened = await assessmentsRepo.reopen(assessment.id)
+    expect(reopened.status).toBe('draft')
+    expect(reopened).not.toHaveProperty('results')
+    expect(reopened).not.toHaveProperty('algorithmVersion')
+    expect(reopened).not.toHaveProperty('finalizedAt')
+    expect(reopened).toMatchObject({ observations: snapshot.observations, notes: snapshot.notes })
+    await expect(assessmentsRepo.reopen('missing')).rejects.toThrow('not found')
+  })
+
+  it('saves review text; null observations go back to the generated ones', async () => {
+    const assessment = await draft()
+    await assessmentsRepo.saveReview(assessment.id, { observations: 'Edited.', notes: 'Notes' })
+    expect(await assessmentsRepo.get(assessment.id)).toMatchObject({
+      observations: 'Edited.',
+      notes: 'Notes',
+    })
+    await assessmentsRepo.saveReview(assessment.id, { observations: null })
+    const saved = await assessmentsRepo.get(assessment.id)
+    expect(saved).not.toHaveProperty('observations')
+    expect(saved?.notes).toBe('Notes')
+  })
+
+  it('lists drafts by last change and finalized ones by finalize time', async () => {
+    vi.useFakeTimers({ now: new Date('2026-10-01T09:00:00Z'), toFake: ['Date'] })
+    try {
+      const patient = await patientsRepo.create(patientInput())
+      const input = {
+        patientId: patient.id,
+        protocol: 'standing' as const,
+        assessedAt: '2026-10-01',
+      }
+      const first = await assessmentsRepo.create(input)
+      vi.setSystemTime(new Date('2026-10-01T09:01:00Z'))
+      const second = await assessmentsRepo.create(input)
+      vi.setSystemTime(new Date('2026-10-01T09:02:00Z'))
+      await assessmentsRepo.saveReview(first.id, { notes: 'touched' })
+      expect((await assessmentsRepo.listDrafts()).map((a) => a.id)).toEqual([first.id, second.id])
+
+      vi.setSystemTime(new Date('2026-10-01T09:03:00Z'))
+      await assessmentsRepo.finalize(second.id, snapshot)
+      vi.setSystemTime(new Date('2026-10-01T09:04:00Z'))
+      await assessmentsRepo.finalize(first.id, snapshot)
+      expect(await assessmentsRepo.listDrafts()).toEqual([])
+      expect((await assessmentsRepo.listFinalized()).map((a) => a.id)).toEqual([
+        first.id,
+        second.id,
+      ])
+      expect(await assessmentsRepo.listFinalized(1)).toHaveLength(1)
+      expect(await viewsRepo.listForAssessments([first.id, second.id])).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

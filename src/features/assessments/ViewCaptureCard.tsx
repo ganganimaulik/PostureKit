@@ -26,6 +26,8 @@ interface ViewCaptureCardProps {
   onFile: (file: File) => void
   onExclude: () => void
   onInclude: () => void
+  /** Finalized: the photo and its check only. */
+  readOnly?: boolean
 }
 
 function Thumbnail({ imageId, label }: { imageId: string; label: string }) {
@@ -50,6 +52,7 @@ export function ViewCaptureCard({
   onFile,
   onExclude,
   onInclude,
+  readOnly = false,
 }: ViewCaptureCardProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -70,7 +73,7 @@ export function ViewCaptureCard({
         event.preventDefault()
         setDragging(false)
         const file = event.dataTransfer.files[0]
-        if (file && !busy) onFile(file)
+        if (file && !busy && !readOnly) onFile(file)
       }}
       className={cn(dragging && 'ring-2 ring-primary')}
     >
@@ -127,7 +130,7 @@ export function ViewCaptureCard({
           )
         ) : null}
       </CardContent>
-      <CardFooter className="flex flex-wrap gap-2">
+      <CardFooter className={cn('flex flex-wrap gap-2', readOnly && 'hidden')}>
         {excluded ? (
           <Button variant="outline" onClick={onInclude}>
             <Undo2 aria-hidden />

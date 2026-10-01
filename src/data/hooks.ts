@@ -48,3 +48,30 @@ export const useImage = (id: string | undefined): Blob | null | undefined =>
 /** The clinic's reference-range overrides (empty until the clinic edits any). */
 export const useReferenceRanges = (): StoredReferenceRange[] | undefined =>
   useLiveQuery(() => referenceRangesRepo.list(), [])
+
+/** An assessment with its patient (null if deleted) and views, for lists. */
+export interface AssessmentSummary {
+  assessment: Assessment
+  patient: Patient | null
+  views: AssessmentView[]
+}
+
+async function summarize(assessments: Assessment[]): Promise<AssessmentSummary[]> {
+  const [patients, views] = await Promise.all([
+    Promise.all(assessments.map((a) => patientsRepo.get(a.patientId))),
+    viewsRepo.listForAssessments(assessments.map((a) => a.id)),
+  ])
+  return assessments.map((assessment, index) => ({
+    assessment,
+    patient: patients[index] ?? null,
+    views: views.filter((v) => v.assessmentId === assessment.id),
+  }))
+}
+
+/** Drafts to finish, most recently changed first (dashboard). */
+export const useDraftSummaries = (): AssessmentSummary[] | undefined =>
+  useLiveQuery(async () => summarize(await assessmentsRepo.listDrafts()), [])
+
+/** The most recently finalized assessments (dashboard). */
+export const useRecentFinalized = (limit: number): AssessmentSummary[] | undefined =>
+  useLiveQuery(async () => summarize(await assessmentsRepo.listFinalized(limit)), [limit])

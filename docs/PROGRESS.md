@@ -96,10 +96,16 @@ loads with the analyse step (126 kB gzipped).
 
 ## M5 Review and history
 
-- [ ] Review step (grouped head to foot, R vs L table, status chips, editable observations, notes)
-- [ ] Finalize (all required landmarks confirmed; results snapshot + algorithmVersion); reopen
-- [ ] Reference-range settings (per measurement and sex, reset, source note, placeholder badge)
-- [ ] Dashboard (drafts, recent, new assessment); patient timeline and trend chart
+- [x] Review step (results grouped head to foot, R vs L table, status chips, editable
+      observations, clinician notes)
+- [x] Finalize (all required landmarks confirmed; results snapshot + algorithmVersion); reopen
+      with confirmation; finalized assessments read-only (UI and repositories)
+- [x] Reference-range settings (per measurement and sex, reset, source note, placeholder badge,
+      validation)
+- [x] Dashboard (drafts with progress and the next step, recent finalized, new assessment);
+      patient timeline and trend chart
+- [x] Repository, results, progress and trend tests; e2e for review → finalize → read-only →
+      dashboard → trends → reopen, and for editing reference ranges
 
 ## M6 Reports and compare
 

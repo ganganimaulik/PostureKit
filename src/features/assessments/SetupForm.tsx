@@ -37,6 +37,8 @@ interface SetupFormProps {
   protocolLocked: boolean
   submitLabel: string
   onSubmit: (values: NewAssessment) => Promise<void>
+  /** A finalized assessment: shown, not editable. */
+  readOnly?: boolean
 }
 
 export function SetupForm({
@@ -44,6 +46,7 @@ export function SetupForm({
   protocolLocked,
   submitLabel,
   onSubmit,
+  readOnly = false,
 }: SetupFormProps) {
   const id = useId()
   const {
@@ -66,89 +69,96 @@ export function SetupForm({
 
   return (
     <form onSubmit={submit} noValidate className="max-w-2xl">
-      <FieldGroup>
-        <FieldSet>
-          <FieldLegend variant="label">Patient</FieldLegend>
-          <Controller
-            control={control}
-            name="patientId"
-            render={({ field }) => (
-              <PatientPicker
-                value={field.value}
-                onChange={field.onChange}
-                invalid={!!errors.patientId}
-                errorId={`${id}-patient-error`}
-              />
-            )}
-          />
-          <FieldError id={`${id}-patient-error`} errors={[errors.patientId]} />
-        </FieldSet>
-
-        <FieldSet>
-          <FieldLegend variant="label">Protocol</FieldLegend>
-          {protocolLocked && (
-            <FieldDescription>The protocol is fixed once photos have been added.</FieldDescription>
-          )}
-          <Controller
-            control={control}
-            name="protocol"
-            render={({ field }) => (
-              <RadioGroup
-                value={field.value}
-                onValueChange={(next) => field.onChange(next)}
-                disabled={protocolLocked}
-                className="grid gap-3 sm:grid-cols-2"
-              >
-                {PROTOCOL_OPTIONS.map((option) => (
-                  <Field
-                    key={option.value}
-                    orientation="horizontal"
-                    className="items-start rounded-lg border p-3"
-                  >
-                    <RadioGroupItem value={option.value} id={`${id}-${option.value}`} />
-                    <div className="grid gap-1">
-                      <FieldLabel htmlFor={`${id}-${option.value}`}>{option.label}</FieldLabel>
-                      <FieldDescription>{option.description}</FieldDescription>
-                    </div>
-                  </Field>
-                ))}
-              </RadioGroup>
-            )}
-          />
-        </FieldSet>
-
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Field data-invalid={!!errors.assessedAt}>
-            <FieldLabel htmlFor={`${id}-date`}>Date</FieldLabel>
-            <Input
-              id={`${id}-date`}
-              type="date"
-              max={todayIsoDate()}
-              aria-invalid={errors.assessedAt ? true : undefined}
-              {...register('assessedAt')}
+      {/* A disabled fieldset turns every control inside read-only at once. */}
+      <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
+        <FieldGroup>
+          <FieldSet>
+            <FieldLegend variant="label">Patient</FieldLegend>
+            <Controller
+              control={control}
+              name="patientId"
+              render={({ field }) => (
+                <PatientPicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={!!errors.patientId}
+                  errorId={`${id}-patient-error`}
+                />
+              )}
             />
-            <FieldError errors={[errors.assessedAt]} />
-          </Field>
-          <Field data-invalid={!!errors.clinicianName}>
-            <FieldLabel htmlFor={`${id}-clinician`}>Clinician</FieldLabel>
-            <Input id={`${id}-clinician`} {...register('clinicianName')} />
-            <FieldError errors={[errors.clinicianName]} />
-          </Field>
-        </div>
+            <FieldError id={`${id}-patient-error`} errors={[errors.patientId]} />
+          </FieldSet>
 
-        <Field data-invalid={!!errors.complaint}>
-          <FieldLabel htmlFor={`${id}-complaint`}>Presenting complaint</FieldLabel>
-          <Textarea id={`${id}-complaint`} rows={3} {...register('complaint')} />
-          <FieldError errors={[errors.complaint]} />
-        </Field>
+          <FieldSet>
+            <FieldLegend variant="label">Protocol</FieldLegend>
+            {protocolLocked && (
+              <FieldDescription>
+                The protocol is fixed once photos have been added.
+              </FieldDescription>
+            )}
+            <Controller
+              control={control}
+              name="protocol"
+              render={({ field }) => (
+                <RadioGroup
+                  value={field.value}
+                  onValueChange={(next) => field.onChange(next)}
+                  disabled={protocolLocked}
+                  className="grid gap-3 sm:grid-cols-2"
+                >
+                  {PROTOCOL_OPTIONS.map((option) => (
+                    <Field
+                      key={option.value}
+                      orientation="horizontal"
+                      className="items-start rounded-lg border p-3"
+                    >
+                      <RadioGroupItem value={option.value} id={`${id}-${option.value}`} />
+                      <div className="grid gap-1">
+                        <FieldLabel htmlFor={`${id}-${option.value}`}>{option.label}</FieldLabel>
+                        <FieldDescription>{option.description}</FieldDescription>
+                      </div>
+                    </Field>
+                  ))}
+                </RadioGroup>
+              )}
+            />
+          </FieldSet>
 
-        <div>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Spinner />}
-            {submitLabel}
-          </Button>
-        </div>
-      </FieldGroup>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field data-invalid={!!errors.assessedAt}>
+              <FieldLabel htmlFor={`${id}-date`}>Date</FieldLabel>
+              <Input
+                id={`${id}-date`}
+                type="date"
+                max={todayIsoDate()}
+                aria-invalid={errors.assessedAt ? true : undefined}
+                {...register('assessedAt')}
+              />
+              <FieldError errors={[errors.assessedAt]} />
+            </Field>
+            <Field data-invalid={!!errors.clinicianName}>
+              <FieldLabel htmlFor={`${id}-clinician`}>Clinician</FieldLabel>
+              <Input id={`${id}-clinician`} {...register('clinicianName')} />
+              <FieldError errors={[errors.clinicianName]} />
+            </Field>
+          </div>
+
+          <Field data-invalid={!!errors.complaint}>
+            <FieldLabel htmlFor={`${id}-complaint`}>Presenting complaint</FieldLabel>
+            <Textarea id={`${id}-complaint`} rows={3} {...register('complaint')} />
+            <FieldError errors={[errors.complaint]} />
+          </Field>
+
+          {!readOnly && (
+            <div>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Spinner />}
+                {submitLabel}
+              </Button>
+            </div>
+          )}
+        </FieldGroup>
+      </fieldset>
     </form>
   )
 }

@@ -1,17 +1,25 @@
-import { ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ChartLine, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
+import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { ConfirmByTypingDialog } from '@/components/ConfirmByTypingDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { PageLoading } from '@/components/PageLoading'
+import { StatusBadge } from '@/components/StatusBadge'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Spinner } from '@/components/ui/spinner'
+import { formatValue, getView, measurementById } from '@/core'
 import { patientsRepo, usePatient, usePatientAssessments, userMessage, type Patient } from '@/data'
+import { SIDE_WORD } from '@/features/review/result-text'
 import { ageInYears, formatDate, sexLabel } from '@/lib/format'
+import { trendSeries, type TrendSeries } from './trends'
+
+// recharts loads only when a patient has something to chart.
+const TrendChart = lazy(() => import('./TrendChart'))
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -37,15 +45,19 @@ function Profile({ patient }: { patient: Patient }) {
           </Detail>
           <Detail label="Sex">{sexLabel(patient.sex)}</Detail>
           <Detail label="Date of birth">
-            {patient.dob && `${formatDate(patient.dob)} (${ageInYears(patient.dob)} years)`}
+            {patient.dob
+              ? `${formatDate(patient.dob)} (${ageInYears(patient.dob)} years)`
+              : undefined}
           </Detail>
           <Detail label="Height">
-            {patient.heightCm !== undefined && `${patient.heightCm} cm`}
+            {patient.heightCm !== undefined ? `${patient.heightCm} cm` : undefined}
           </Detail>
           <Detail label="Phone">{patient.phone}</Detail>
           <Detail label="Email">{patient.email}</Detail>
           <Detail label="Notes">
-            {patient.notes && <span className="whitespace-pre-line">{patient.notes}</span>}
+            {patient.notes ? (
+              <span className="whitespace-pre-line">{patient.notes}</span>
+            ) : undefined}
           </Detail>
         </dl>
       </CardContent>
@@ -94,6 +106,112 @@ function Assessments({ patientId }: { patientId: string }) {
               </li>
             ))}
           </ul>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** "CVA (right) · right side view" */
+function seriesLabel(series: TrendSeries): string {
+  const def = measurementById(series.measurementId)
+  const side = series.side ? ` (${SIDE_WORD[series.side]})` : ''
+  return `${def.label}${side} · ${getView(def.source(series.side).view).phrase}`
+}
+
+/** docs/SPEC.md §5.4: a measurement across the patient's finalized assessments. */
+function Trends({ patientId }: { patientId: string }) {
+  const assessments = usePatientAssessments(patientId)
+  const series = useMemo(() => trendSeries(assessments ?? []), [assessments])
+  const [key, setKey] = useState<string | null>(null)
+  const selectId = useId()
+  const current = series.find((s) => s.key === key) ?? series[0]
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Trends</h2>
+        </CardTitle>
+        <CardDescription>Measurements across finalized assessments.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {assessments === undefined ? (
+          <PageLoading />
+        ) : !current ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ChartLine aria-hidden />
+              </EmptyMedia>
+              <EmptyTitle>No trends yet</EmptyTitle>
+              <EmptyDescription>Trends appear once an assessment is finalized.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="grid gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor={selectId} className="text-sm font-medium">
+                Measurement
+              </label>
+              <select
+                id={selectId}
+                value={current.key}
+                onChange={(event) => setKey(event.target.value)}
+                className="h-9 max-w-full min-w-0 rounded-md border bg-background px-2 text-sm"
+              >
+                {series.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {seriesLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Suspense
+              fallback={
+                <div className="grid h-60 place-items-center">
+                  <Spinner />
+                </div>
+              }
+            >
+              <TrendChart series={current} label={seriesLabel(current)} />
+            </Suspense>
+            {current.points.length === 1 && (
+              <p className="text-sm text-muted-foreground">
+                Finalize another assessment to see how this changes.
+              </p>
+            )}
+            <table className="w-full text-sm">
+              <caption className="sr-only">{seriesLabel(current)} by date</caption>
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-1 font-normal">Date</th>
+                  <th className="py-1 font-normal">Value</th>
+                  <th className="py-1 font-normal">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {current.points.map((point) => (
+                  <tr key={point.assessmentId} className="border-t">
+                    <td className="py-1.5">
+                      <Link
+                        to={`/assessments/${point.assessmentId}/review`}
+                        className="hover:underline"
+                      >
+                        {formatDate(point.date)}
+                      </Link>
+                    </td>
+                    <td className="py-1.5">
+                      {formatValue(measurementById(current.measurementId), point.value)}
+                    </td>
+                    <td className="py-1.5">
+                      <StatusBadge status={point.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -149,7 +267,10 @@ export function PatientDetailPage() {
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Profile patient={patient} />
-        <Assessments patientId={patient.id} />
+        <div className="grid min-w-0 content-start gap-4">
+          <Assessments patientId={patient.id} />
+          <Trends patientId={patient.id} />
+        </div>
       </div>
       <ConfirmByTypingDialog
         open={confirmOpen}

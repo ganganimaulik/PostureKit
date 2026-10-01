@@ -1,4 +1,5 @@
 import { createBrowserRouter, redirect, type RouteObject } from 'react-router'
+import { assessmentsRepo } from '@/data'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { PatientDetailPage } from '@/features/patients/PatientDetailPage'
 import { PatientsPage } from '@/features/patients/PatientsPage'
@@ -56,6 +57,13 @@ export const createRoutes = (): RouteObject[] => [
                 },
               },
               {
+                path: 'ranges',
+                lazy: {
+                  Component: async () =>
+                    (await import('@/features/settings/ReferenceRangesPage')).ReferenceRangesPage,
+                },
+              },
+              {
                 path: 'data',
                 lazy: {
                   Component: async () =>
@@ -81,8 +89,13 @@ export const createRoutes = (): RouteObject[] => [
             },
             children: [
               {
+                // Drafts open where photos are added; finalized ones on their results.
                 index: true,
-                loader: ({ params }) => redirect(`/assessments/${params.assessmentId}/capture`),
+                loader: async ({ params }) => {
+                  const assessment = await assessmentsRepo.get(params.assessmentId ?? '')
+                  const step = assessment?.status === 'finalized' ? 'review' : 'capture'
+                  return redirect(`/assessments/${params.assessmentId}/${step}`)
+                },
               },
               {
                 path: 'setup',
@@ -108,8 +121,7 @@ export const createRoutes = (): RouteObject[] => [
               {
                 path: 'review',
                 lazy: {
-                  Component: async () =>
-                    (await import('@/features/assessments/StepPlaceholder')).ReviewPlaceholder,
+                  Component: async () => (await import('@/features/review/ReviewStep')).ReviewStep,
                 },
               },
               {

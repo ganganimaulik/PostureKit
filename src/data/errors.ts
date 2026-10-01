@@ -20,6 +20,14 @@ export class DuplicatePatientCodeError extends Error {
   }
 }
 
+/** A change to a finalized assessment; it must be reopened first (docs/SPEC.md §4). */
+export class FinalizedError extends Error {
+  override name = 'FinalizedError'
+  constructor() {
+    super('This assessment is finalized. Reopen it to make changes.')
+  }
+}
+
 /** A backup file that can't be imported; the message says why. */
 export class BackupError extends Error {
   override name = 'BackupError'
@@ -53,7 +61,8 @@ export function userMessage(error: unknown): string {
   if (
     error instanceof StorageFullError ||
     error instanceof DuplicatePatientCodeError ||
-    error instanceof BackupError
+    error instanceof BackupError ||
+    error instanceof FinalizedError
   ) {
     return error.message
   }

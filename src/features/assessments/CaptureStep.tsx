@@ -1,4 +1,4 @@
-import { ArrowRight, FileImage, Info } from 'lucide-react'
+import { ArrowRight, FileImage, Info, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { CameraDialog } from '@/features/capture/CameraDialog'
 import { HEEL_GUIDANCE, SETUP_GUIDANCE } from '@/features/capture/guidance'
 import { processPhoto, STAGE_LABELS, type ProcessStage } from '@/features/capture/process-photo'
 import { PHOTO_TYPES, UnsupportedImageError } from '@/lib/image'
+import { cn } from '@/lib/utils'
 import { describePoseStatus, loadPoseEstimator, usePoseStatus } from '@/pose'
 import { useAssessmentContext } from './context'
 import { BulkUploadDialog } from './BulkUploadDialog'
@@ -33,8 +34,8 @@ export function CaptureStep() {
 
   // Start downloading the pose model while the clinician sets up the camera.
   useEffect(() => {
-    void loadPoseEstimator().catch(() => {})
-  }, [])
+    if (assessment.status === 'draft') void loadPoseEstimator().catch(() => {})
+  }, [assessment.status])
 
   const setStage = (view: ViewId, stage?: ProcessStage) =>
     setStages((current) => {
@@ -73,9 +74,17 @@ export function CaptureStep() {
         : STAGE_LABELS[stage]
 
   const captured = views.filter((v) => v.imageId && !v.excludedReason).length
+  const finalized = assessment.status === 'finalized'
 
   return (
     <>
+      {finalized && (
+        <Alert className="mb-4">
+          <Lock aria-hidden />
+          <AlertTitle>This assessment is finalized</AlertTitle>
+          <AlertDescription>Reopen it to change its photos.</AlertDescription>
+        </Alert>
+      )}
       <details className="mb-4 rounded-lg border p-3 text-sm">
         <summary className="cursor-pointer font-medium">
           <Info className="mr-1 inline size-4 align-text-bottom" aria-hidden />
@@ -98,7 +107,7 @@ export function CaptureStep() {
         </Alert>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className={cn('mb-4 flex flex-wrap items-center gap-2', finalized && 'hidden')}>
         {/* Opened by the button below, so hidden from assistive tech and the tab order. */}
         <input
           ref={bulkInput}
@@ -138,6 +147,7 @@ export function CaptureStep() {
                 .setExcluded(assessment.id, definition.id, null)
                 .catch((error: unknown) => toast.error(userMessage(error)))
             }
+            readOnly={finalized}
           />
         ))}
       </div>

@@ -3,8 +3,8 @@ export const STEPS = [
   { id: 'setup', label: 'Setup', available: true },
   { id: 'capture', label: 'Capture', available: true },
   { id: 'analyse', label: 'Analyse', available: true },
-  // Review (M5) and Report (M6) arrive in later milestones.
-  { id: 'review', label: 'Review', available: false },
+  { id: 'review', label: 'Review', available: true },
+  // Report arrives in M6.
   { id: 'report', label: 'Report', available: false },
 ] as const
 

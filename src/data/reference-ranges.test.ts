@@ -12,4 +12,19 @@ describe('referenceRangesRepo', () => {
     await db.referenceRanges.add(row)
     expect(await referenceRangesRepo.list()).toEqual([row])
   })
+
+  it('sets one cell per measurement and sex, and resets it', async () => {
+    await referenceRangesRepo.set({ measurementId: 'q_angle', sex: 'male', normalMin: 10 })
+    await referenceRangesRepo.set({
+      measurementId: 'q_angle',
+      sex: 'male',
+      normalMin: 11,
+      note: 'Clinic',
+    })
+    await referenceRangesRepo.set({ measurementId: 'q_angle', sex: 'female', normalMin: 14 })
+    expect(await referenceRangesRepo.list()).toHaveLength(2)
+    expect(await db.referenceRanges.get(['q_angle', 'male'])).toMatchObject({ normalMin: 11 })
+    await referenceRangesRepo.reset('q_angle', 'male')
+    expect((await referenceRangesRepo.list()).map((r) => r.sex)).toEqual(['female'])
+  })
 })

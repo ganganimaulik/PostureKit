@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_RANGES } from './defaults'
-import { evaluateResults, rate, resolveRange } from './evaluation'
+import { evaluateResults, rangeProblems, rate, resolveRange } from './evaluation'
 import { getMeasurement, measurementById } from './registry'
 import type { MeasurementResult, ReferenceRange } from './types'
 
@@ -171,5 +171,37 @@ describe('evaluateResults', () => {
       reason: 'missing-view',
       range: { range: { normalMin: 50 } },
     })
+  })
+})
+
+describe('rangeProblems', () => {
+  it('accepts normal and borderline limits that enclose each other', () => {
+    expect(rangeProblems({ normalMin: 50, borderlineMin: 48 }, false)).toEqual([])
+    expect(rangeProblems({ normalMax: 2, borderlineMax: 4 }, true)).toEqual([])
+    expect(
+      rangeProblems({ normalMin: -5, normalMax: 5, borderlineMin: -10, borderlineMax: 10 }, false),
+    ).toEqual([])
+  })
+
+  it('explains what is wrong', () => {
+    expect(rangeProblems({}, false)).toEqual(['Set a normal minimum, a normal maximum or both.'])
+    expect(rangeProblems({ normalMin: 9, normalMax: 3 }, false)).toEqual([
+      'The normal minimum is above the normal maximum.',
+    ])
+    expect(rangeProblems({ normalMax: 2, borderlineMin: 1 }, false)).toEqual([
+      'A borderline minimum needs a normal minimum.',
+    ])
+    expect(rangeProblems({ normalMin: 2, borderlineMax: 9 }, false)).toEqual([
+      'A borderline maximum needs a normal maximum.',
+    ])
+    expect(
+      rangeProblems({ normalMin: 3, normalMax: 9, borderlineMin: 4, borderlineMax: 8 }, false),
+    ).toEqual([
+      'The borderline minimum must be at or below the normal minimum.',
+      'The borderline maximum must be at or above the normal maximum.',
+    ])
+    expect(rangeProblems({ normalMax: -1 }, true)).toEqual([
+      'This measurement compares sizes (left and right alike), so limits can’t be negative.',
+    ])
   })
 })

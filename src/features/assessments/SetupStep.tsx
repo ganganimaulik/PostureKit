@@ -43,6 +43,7 @@ export function SetupStep() {
           complaint: assessment.complaint ?? '',
         }}
         protocolLocked={views.length > 0}
+        readOnly={assessment.status === 'finalized'}
         submitLabel="Save and continue"
         onSubmit={async (values) => {
           await assessmentsRepo.update(assessment.id, values)

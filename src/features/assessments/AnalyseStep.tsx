@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { PageLoading } from '@/components/PageLoading'
 import { Badge } from '@/components/ui/badge'
@@ -99,6 +100,12 @@ export function AnalyseStep() {
           <ViewEditor key={current.view.id} definition={current.definition} view={current.view} />
         </div>
       )}
+      <div className="mt-6 flex justify-end">
+        <Link to={`/assessments/${assessment.id}/review`} className={buttonVariants()}>
+          Continue to review
+          <ArrowRight aria-hidden />
+        </Link>
+      </div>
     </>
   )
 }

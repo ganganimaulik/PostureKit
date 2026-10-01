@@ -344,3 +344,42 @@ Short dated entries: what was decided, and why. Newest last.
   builds expose. The photo run now also times a 120-step drag on a real front photo: 60 fps
   (median and 95th percentile 16.7 ms) on the M2 Pro.
 - The analyse step uses the editor; M3's read-only SVG overlay was removed.
+
+## 2026-10-01 · M5
+
+- **Finalize stores a snapshot**: for every result key the value, status, the range used (with
+  its sex cell and whether it was the clinic's or the default) and any secondary value, plus
+  `algorithmVersion`, `finalizedAt`, the observations and the notes. A finalized assessment is
+  shown from that snapshot, so later range edits don't change it.
+- **Reopen** (after a confirmation, from the assessment header) clears the snapshot,
+  `algorithmVersion` and `finalizedAt`, and keeps the observations and notes. A draft never
+  carries stale results, and trends leave it out until it is finalized again.
+- **Read-only finalized assessments**, in the UI (setup form disabled, capture actions hidden,
+  editor read-only, review from the snapshot) and in the repositories, which reject writes with
+  `FinalizedError` ("Reopen it to make changes").
+- **Observations** follow the generated sentences (SPEC §8.5) until the clinician edits them.
+  Edited text stays as written, with "Use generated observations" to go back. Observations and
+  notes save 0.8 s after typing stops and when leaving the step; finalize cancels any pending
+  save and writes the text itself.
+- **Review layout:** a results table per body region (head to foot) with matching fixed
+  columns, then right vs left (pairs with at least one value; difference R − L). A missing
+  value says why: calibrate, place landmarks, no photo, view excluded, or "Not measured" in a
+  snapshot. Blockers link to the step that clears them.
+- **Where an assessment opens:** `/assessments/:id` goes to Review once finalized, otherwise to
+  Capture. The dashboard's drafts resume where they are: Capture while a required view has no
+  photo, Analyse while landmarks need confirming, then Review. "N of M views ready" counts the
+  required views plus optional ones that have a photo; excluded views count as ready.
+- **Dashboard:** drafts by last change; "Recent assessments" are the last 8 finalized.
+- **Trends** use the finalized snapshots: one series per result key, oldest first. Symmetric
+  measurements are plotted as sizes, matching how they are rated (SPEC §8.5). The band is the
+  normal range stored with the latest point. A table repeats the values for screen readers.
+  recharts loads with the chart only (initial JS unchanged). Compare (SPEC §5.4) comes with the
+  compare screen in M6.
+- **Reference ranges** (Settings): each measurement shows its all-patients range and any men or
+  women ranges that are set, with Default, Clinic or Placeholder badges and the source note.
+  The edit dialog covers every cell, prefilled from the clinic row or the default, and is
+  checked by `rangeProblems` in core: a normal limit is needed, the minimum can't be above the
+  maximum, borderline limits need their normal limit and must lie outside it, and symmetric
+  measurements can't have negative limits. Reset removes the clinic row (back to the default,
+  or unrated for clinic-defined measurements). Ranges apply to drafts; finalized assessments
+  keep theirs.

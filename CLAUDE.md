@@ -27,7 +27,7 @@ React Router 8.4, data mode · Tailwind 4.3 via `@tailwindcss/vite` · shadcn CL
 (`@base-ui/react`, style `base-nova`), lucide-react, sonner, `cn` · `@mediapipe/tasks-vision` 1.0.1 ·
 Vitest 5 + Testing Library + fake-indexeddb · Playwright 1.63 · oxlint 1.86 + Prettier 3.
 Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6 (`@hookform/resolvers`),
-Konva 10 + react-konva 19, zustand 5. Later: @react-pdf/renderer, recharts, vite-plugin-pwa.
+Konva 10 + react-konva 19, zustand 5, recharts 3 (lazy). Later: @react-pdf/renderer, vite-plugin-pwa.
 
 ## Commands
 
@@ -56,7 +56,7 @@ src/
   core/           PURE TS domain: types, geometry, protocols, measurements (M1)
   pose/           PoseEstimator, mediapipe/fake, postprocess, capture check (M3); assets.ts GENERATED
   data/           db.ts (Dexie schema, private), repositories, hooks.ts, backup.ts (lazy import)
-  features/       one folder per feature: dashboard, patients, assessments, capture, editor, ...
+  features/       one folder per feature: dashboard, patients, assessments, capture, editor, review
                   editor/: store.ts (zustand, undo), EditorCanvas (Konva), LandmarkEditor
   components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
   hooks/          shared hooks (use-media-query, use-mobile for the shadcn sidebar)
@@ -77,10 +77,10 @@ local-fixtures/   the user's real test photos (git-ignored)
 - Components and features never import `dexie`, `dexie-react-hooks` or `@/data/db`; they use the
   repositories and hooks exported from `@/data` (oxlint enforces this). Hooks return `undefined`
   while loading and `null` for "not found". Import backup code from `@/data/backup`, only in lazy
-  routes or via dynamic `import()`. Show errors with `toast.error(userMessage(error))`.
-- Routes come from `createRoutes()` (fresh objects per router); heavy pages are lazy routes.
+  routes or via dynamic `import()`. Show errors with `toast.error(userMessage(error))`. Writes to a
+  finalized assessment throw `FinalizedError`; finalized ones render from their `results` snapshot.
+- Routes come from `createRoutes()` (fresh objects per router); named-export pages, heavy ones lazy.
 - Imports use the `@/` alias (`paths` only: TypeScript 6 makes `baseUrl` a deprecation error).
-- Route pages are named exports; heavy features load through route `lazy` (object form).
 - Pages start with `<PageHeader>`, which also sets the document title (React 19 `<title>`).
 - Layout breakpoints: phone < 768 px (sheet sidebar), tablet 768–1279 px (icon rail), desktop
   ≥ 1280 px (expanded). Use `useMediaQuery(DESKTOP_QUERY)` / `useIsMobile()`, not ad-hoc listeners.

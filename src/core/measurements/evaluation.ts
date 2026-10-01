@@ -77,3 +77,41 @@ export function evaluateResults(
     return { ...result, range, status: rate(result.value, range?.range ?? null, symmetric) }
   })
 }
+
+/**
+ * Why a clinic's reference range can't be used, or [] if it can: it needs a normal limit, the
+ * minimum must not be above the maximum, a borderline limit needs the normal limit on its side
+ * and must lie outside it, and symmetric measurements compare magnitudes, so their limits
+ * can't be negative.
+ */
+export function rangeProblems(range: RangeValues, symmetric: boolean): string[] {
+  const { normalMin, normalMax, borderlineMin, borderlineMax } = range
+  const problems: string[] = []
+  if (normalMin === undefined && normalMax === undefined) {
+    problems.push('Set a normal minimum, a normal maximum or both.')
+  }
+  if (normalMin !== undefined && normalMax !== undefined && normalMin > normalMax) {
+    problems.push('The normal minimum is above the normal maximum.')
+  }
+  if (borderlineMin !== undefined) {
+    if (normalMin === undefined) problems.push('A borderline minimum needs a normal minimum.')
+    else if (borderlineMin > normalMin) {
+      problems.push('The borderline minimum must be at or below the normal minimum.')
+    }
+  }
+  if (borderlineMax !== undefined) {
+    if (normalMax === undefined) problems.push('A borderline maximum needs a normal maximum.')
+    else if (borderlineMax < normalMax) {
+      problems.push('The borderline maximum must be at or above the normal maximum.')
+    }
+  }
+  if (
+    symmetric &&
+    [normalMin, normalMax, borderlineMin, borderlineMax].some((v) => v !== undefined && v < 0)
+  ) {
+    problems.push(
+      'This measurement compares sizes (left and right alike), so limits can’t be negative.',
+    )
+  }
+  return problems
+}
