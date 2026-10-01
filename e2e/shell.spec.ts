@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { finishSetup } from './helpers.ts'
 
 // Tags: @wide runs on the desktop and tablet projects, @phone on the phone project
 // (see grepInvert in playwright.config.ts). Untagged tests run everywhere.
@@ -10,6 +11,10 @@ function mainNav(page: Page) {
 function sidebarToggle(page: Page) {
   return page.locator('header').getByRole('button', { name: 'Toggle Sidebar' })
 }
+
+test.beforeEach(async ({ page }) => {
+  await finishSetup(page)
+})
 
 test('dashboard renders inside the app shell', async ({ page }) => {
   await page.goto('/')
@@ -28,19 +33,11 @@ test('the lazy assessment route loads on a direct visit', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Analyse/ })).toHaveAttribute('aria-current', 'step')
 })
 
-test('clinic setup is full screen and can be skipped', async ({ page }) => {
-  await page.goto('/setup')
-  await expect(page.getByRole('heading', { level: 1, name: 'Set up your clinic' })).toBeVisible()
-  await expect(mainNav(page)).toHaveCount(0)
-  await page.getByRole('link', { name: 'Skip for now' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
-})
-
 test('the sidebar navigates between pages', { tag: '@wide' }, async ({ page }) => {
   await page.goto('/')
   for (const [link, path] of [
     ['Patients', '/patients'],
-    ['Settings', '/settings'],
+    ['Settings', '/settings/clinic'],
     ['Dashboard', '/'],
   ] as const) {
     await mainNav(page).getByRole('link', { name: link }).click()

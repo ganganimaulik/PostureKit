@@ -22,12 +22,22 @@ export default defineConfig({
         },
       },
       {
+        // Node, not jsdom: fake-indexeddb only round-trips Blobs with Node's own Blob.
+        extends: true,
+        test: {
+          name: 'data',
+          environment: 'node',
+          include: ['src/data/**/*.test.ts'],
+          setupFiles: ['fake-indexeddb/auto'],
+        },
+      },
+      {
         extends: true,
         test: {
           name: 'app',
           environment: 'jsdom',
           include: ['src/**/*.test.{ts,tsx}'],
-          exclude: ['src/core/**'],
+          exclude: ['src/core/**', 'src/data/**'],
           setupFiles: ['./src/test/setup.ts'],
         },
       },

@@ -2,20 +2,38 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deleteAllData, settingsRepo } from '@/data'
 import { RouteError } from './RouteError'
-import { routes } from './router'
+import { createRoutes } from './router'
+
+beforeEach(async () => {
+  await deleteAllData()
+  await settingsRepo.completeSetup({ clinicName: 'Spine Care' })
+})
 
 function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  const router = createMemoryRouter(createRoutes(), { initialEntries: [path] })
   render(<RouterProvider router={router} />)
   return router
 }
 
+describe('first run', () => {
+  it('redirects to clinic setup until it is done or skipped', async () => {
+    await deleteAllData()
+    const router = renderAt('/patients')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Set up your clinic' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/setup')
+  })
+})
+
 describe('app shell', () => {
-  it('renders the dashboard with the main navigation', async () => {
+  it('renders the dashboard with the main navigation and the clinic name', async () => {
     renderAt('/')
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(await screen.findByText('Spine Care')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(['Dashboard', 'Patients', 'Settings'])
@@ -36,6 +54,9 @@ describe('app shell', () => {
 
     await user.click(within(nav).getByRole('link', { name: 'Settings' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    // /settings opens the first section.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Clinic' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/settings/clinic')
   })
 
   it('shows not found for unknown paths and keeps the shell', async () => {

@@ -26,8 +26,9 @@ Node 24 (`.nvmrc`), npm 11 · Vite 8.3 (Rolldown) · React 19.3 · TypeScript 6.
 React Router 8.4, data mode · Tailwind 4.3 via `@tailwindcss/vite` · shadcn CLI 4.21 with Base UI
 (`@base-ui/react`, style `base-nova`), lucide-react, sonner, `cn` · `@mediapipe/tasks-vision` 1.0.1 ·
 Vitest 5 + Testing Library + fake-indexeddb · Playwright 1.63 · oxlint 1.86 + Prettier 3.
-Added in later milestones: Dexie 4 + dexie-react-hooks, fflate, zustand, react-hook-form + zod 4,
-konva + react-konva, @react-pdf/renderer, recharts, vite-plugin-pwa.
+Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6 (`@hookform/resolvers`).
+Added in later milestones: zustand, konva + react-konva, @react-pdf/renderer, recharts,
+vite-plugin-pwa.
 
 ## Commands
 
@@ -53,7 +54,7 @@ src/
   config.ts       APP_NAME, ALGORITHM_VERSION, FEATURES (poseEstimator from VITE_POSE_ESTIMATOR)
   core/           PURE TS domain: types, geometry, protocols, measurements (M1)
   pose/           PoseEstimator, mediapipe/fake, postprocess (M3); assets.ts is GENERATED
-  data/           Dexie schema, repositories, backup (M2). The only place that imports Dexie
+  data/           db.ts (Dexie schema, private), repositories, hooks.ts, backup.ts (lazy import)
   features/       one folder per feature: dashboard, patients, assessments, capture, editor, ...
   components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
   hooks/          shared hooks (use-media-query, use-mobile for the shadcn sidebar)
@@ -71,7 +72,10 @@ local-fixtures/   the user's real test photos (git-ignored)
   imports only from `src/core` (relative or `@/core/...`). Enforced twice: `tsconfig.core.json`
   (no DOM/Node libs, so `document`/`console` fail `tsc -b`) and the oxlint override.
 - Components and features never import `dexie`, `dexie-react-hooks` or `@/data/db`; they use the
-  repositories and hooks exported from `src/data` (oxlint enforces this).
+  repositories and hooks exported from `@/data` (oxlint enforces this). Hooks return `undefined`
+  while loading and `null` for "not found". Import backup code from `@/data/backup`, only in lazy
+  routes or via dynamic `import()`. Show errors with `toast.error(userMessage(error))`.
+- Routes come from `createRoutes()` (fresh objects per router); heavy pages are lazy routes.
 - Imports use the `@/` alias (`paths` only: TypeScript 6 makes `baseUrl` a deprecation error).
 - Route pages are named exports; heavy features load through route `lazy` (object form).
 - Pages start with `<PageHeader>`, which also sets the document title (React 19 `<title>`).
@@ -79,8 +83,10 @@ local-fixtures/   the user's real test photos (git-ignored)
   ≥ 1280 px (expanded). Use `useMediaQuery(DESKTOP_QUERY)` / `useIsMobile()`, not ad-hoc listeners.
 - Side words in UI and reports are always the patient's left/right, never the image's.
 - IDs from `crypto.randomUUID()`, timestamps as ISO strings, Blobs (never base64) in storage.
-- Tests live next to the code as `*.test.ts(x)`; core tests run in the `core` Vitest project.
-  `.env.test` and `.env.e2e` set `VITE_POSE_ESTIMATOR=fake`.
+- Tests live next to the code as `*.test.ts(x)`. Vitest projects: `core` (node), `data` (node +
+  fake-indexeddb; jsdom Blobs don't survive it), `app` (jsdom). `.env.test` and `.env.e2e` set
+  `VITE_POSE_ESTIMATOR=fake`. E2E: wait for the next page after async saves; pick files with the
+  file chooser.
 - Prettier: no semicolons, single quotes, width 100. Commit only after `npm run check` passes.
 - Bump `ALGORITHM_VERSION` in `src/config.ts` whenever a formula or estimator constant changes.
 

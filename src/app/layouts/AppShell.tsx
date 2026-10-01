@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
+import { BackupReminder } from '@/components/BackupReminder'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { APP_NAME } from '@/config'
+import { useSettings } from '@/data'
 import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/use-media-query'
 import { AppSidebar } from './AppSidebar'
 
@@ -13,6 +15,7 @@ import { AppSidebar } from './AppSidebar'
  * crosses the desktop breakpoint.
  */
 export function AppShell() {
+  const settings = useSettings()
   const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const [toggled, setToggled] = useState<{ isDesktop: boolean; open: boolean } | null>(null)
   const open = toggled?.isDesktop === isDesktop ? toggled.open : isDesktop
@@ -26,7 +29,7 @@ export function AppShell() {
         >
           Skip to content
         </a>
-        <AppSidebar />
+        <AppSidebar clinicName={settings?.clinicName} />
         <SidebarInset id="main" tabIndex={-1} className="outline-none">
           <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-3">
             <SidebarTrigger />
@@ -34,6 +37,7 @@ export function AppShell() {
             <span className="text-sm font-semibold md:hidden">{APP_NAME}</span>
           </header>
           <div className="flex-1 p-4 md:p-6">
+            <BackupReminder settings={settings} />
             <Outlet />
           </div>
         </SidebarInset>

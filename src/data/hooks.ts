@@ -1,0 +1,29 @@
+// Live queries for components. Features use these instead of dexie-react-hooks, so a different
+// backend can replace Dexie later without touching them. `undefined` means still loading.
+
+import { useLiveQuery } from 'dexie-react-hooks'
+import { assessmentsRepo } from './assessments'
+import { patientsRepo } from './patients'
+import { settingsRepo } from './settings'
+import type { Assessment, Patient, Settings } from './types'
+
+/** null until first-run setup has created the settings row. */
+export const useSettings = (): Settings | null | undefined =>
+  useLiveQuery(async () => (await settingsRepo.get()) ?? null, [])
+
+/** The code a new patient gets unless the clinician changes it. */
+export const useNextPatientCode = (): string | undefined =>
+  useLiveQuery(() => patientsRepo.nextPatientCode(), [])
+
+export const usePatients = (search = ''): Patient[] | undefined =>
+  useLiveQuery(() => patientsRepo.list(search), [search])
+
+/** null when there is no such patient. */
+export const usePatient = (id: string | undefined): Patient | null | undefined =>
+  useLiveQuery(async () => (id ? ((await patientsRepo.get(id)) ?? null) : null), [id])
+
+export const usePatientAssessments = (patientId: string | undefined): Assessment[] | undefined =>
+  useLiveQuery(
+    async () => (patientId ? assessmentsRepo.listForPatient(patientId) : []),
+    [patientId],
+  )

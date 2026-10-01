@@ -94,7 +94,11 @@
     {
       "files": ["src/components/ui/**"],
       "rules": {
-        "react/only-export-components": "off"
+        // Vendored shadcn primitives: labels are associated where they're used, and role
+        // attributes on generic elements are intentional there.
+        "react/only-export-components": "off",
+        "jsx-a11y/label-has-associated-control": "off",
+        "jsx-a11y/prefer-tag-over-role": "off"
       }
     }
   ]

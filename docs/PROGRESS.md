@@ -45,14 +45,20 @@ budget is 300 kB gzipped (SPEC §11).
 
 ## M2 Data, patients and settings
 
-- [ ] Dexie schema v1 and repositories (all access behind `src/data`)
-- [ ] `navigator.storage.persist()` on first launch; storage banner
-- [ ] First-run clinic setup (skippable)
-- [ ] Patient CRUD (zod form) with cascade delete (type-to-confirm)
-- [ ] Settings: clinic, data (usage, persistence, last backup, export, import, delete all)
-- [ ] Backup export/import with fflate (manifest, replace or merge), QuotaExceededError handling
-- [ ] Repository tests + backup round-trip test (fake-indexeddb)
-- [ ] Playwright: create → edit → delete patient; export → delete all → import restores
+- [x] Dexie schema v1 and repositories (all access behind `src/data`; live-query hooks)
+- [x] `navigator.storage.persist()` on first launch; storage status and backup reminder banner
+- [x] First-run clinic setup (skippable; shell redirects until done)
+- [x] Patient CRUD (zod form, generated editable unique code) with cascade delete
+      (type-to-confirm with the patient code)
+- [x] Settings: Clinic (details and logo); Data (usage, persistence, last backup, export,
+      import with replace or merge, delete all with DELETE)
+- [x] Backup export/import with fflate (manifest, validation, upgrades, merge rules),
+      QuotaExceededError handling
+- [x] Repository tests + backup round-trip test (fake-indexeddb, Blobs included)
+- [x] Playwright: create → edit → delete patient; export → delete all → import restores
+      (desktop, tablet, phone)
+
+Initial JS at M2: 203 kB gzipped (budget 300).
 
 ## M3 Capture and AI
 

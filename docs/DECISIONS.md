@@ -133,3 +133,63 @@ Short dated entries: what was decided, and why. Newest last.
   assertions.
 - **Coverage is enforced.** `npm run check` (and CI) runs Vitest with coverage; `src/core` must
   stay at 90 % or more for statements, branches, functions and lines.
+
+## 2026-10-01 · M2 product decisions (from the user)
+
+- **Patient code** is generated automatically (next free `P-0001`, `P-0002`, …) and editable. It
+  must be unique: no duplicates, enforced by the unique index and checked in the form.
+- **Required patient fields:** full name only. Sex, date of birth and height are optional but
+  prompted in the form (sex selects sex-specific ranges such as the Q angle; height enables
+  "use patient height" scaling).
+- **Dates display in Indian format**, e.g. "01 Oct 2026". Storage stays ISO 8601.
+
+## 2026-10-01 · M2
+
+- **Schema exactly as SPEC §4**, typed with Dexie's `EntityTable` (cast pattern, no subclass, so
+  class-field semantics can't clobber the tables). `SCHEMA_VERSION = 1` goes into every backup.
+  Extra settings fields: `setupDoneAt`, `persistRequestedAt`, `backupReminderDismissedAt`.
+- **Patient codes** are stored trimmed, with single spaces, upper-case, so uniqueness ignores case
+  ("p-0001" clashes with "P-0001"). The generated code is one above the highest `P-` number in
+  use. The repository checks uniqueness inside a transaction, and the unique index backs it up
+  (a ConstraintError becomes `DuplicatePatientCodeError`). The new-patient form keeps the first
+  code it's offered, so another tab adding a patient doesn't reset it.
+- **First run.** The shell route's loader redirects to `/setup` until `setupDoneAt` is set; Skip
+  sets it too. Completing or skipping setup calls `navigator.storage.persist()` (first launch,
+  from a user gesture) and records it; Settings → Data has a manual request button when storage
+  isn't persistent.
+- **Backup reminder.** Shown when there's no backup from the last 7 days; dismissing it snoozes it
+  for 7 days. "Back up now" in the banner exports straight away.
+- **Backup format.** `data.json` replaces every Blob field with `{ file, type }` pointing at its zip
+  entry. Images and PDFs are stored uncompressed (already compressed); JSON is deflated. The
+  backup's settings row gets `lastBackupAt` = its own `exportedAt`: the file is a backup of that
+  data, so a restore doesn't immediately nag. Manifest counts must match the data, and every
+  referenced file must be present, or the import is rejected as damaged. Older schema versions
+  run through `BACKUP_MIGRATIONS` (none yet); newer ones are rejected.
+- **Merge.** Rows whose primary key exists are skipped. The current clinic settings are kept. A
+  patient whose code is already used gets the next free `P-` code (reported in the summary). A
+  view is skipped if its assessment already has that view (`[assessmentId+view]`). Replace
+  clears every table first, in the same transaction.
+- **Delete all** clears every table, settings included, and returns to first-run setup.
+  Deleting a patient asks for the patient code; deleting everything asks for DELETE.
+- **Logo** is resized to at most 600 px and stored as PNG: it keeps transparency, and react-pdf
+  can't embed WebP. HEIC and other types get a friendly error.
+- **Dates** show as "01 Oct 2026" with fixed English month abbreviations: `Intl` en-IN gives
+  "Sept", and browsers differ. Times use `Intl` en-IN ("2:05 pm"). Date-only strings are treated
+  as local calendar dates, so they don't shift across time zones.
+- **Patient form.** Only the name is required; sex defaults to "Not specified"; date of birth
+  1900 to today; height 50–250 cm, stored to 1 decimal; phone allows digits, spaces, +, - and
+  brackets.
+- **Settings sections** are sub-routes (`/settings/clinic`, `/settings/data`); Reference ranges
+  joins in M5.
+- **Lazy routes** for setup, the patient form and the settings pages keep zod, react-hook-form and
+  fflate out of the initial bundle (initial JS is 203 kB gzipped; budget 300).
+- **`createRoutes()` factory.** React Router marks object-form `lazy` entries as loaded by
+  mutating them, so each router needs fresh route objects (tests build many routers).
+- **Data tests run in a Node Vitest project.** fake-indexeddb can't round-trip jsdom's Blob;
+  Node's Blob works. App (jsdom) tests use fake-indexeddb without Blobs.
+- **Accessibility.** File inputs are hidden from assistive tech and the tab order; the visible
+  "Upload logo" and "Import backup" buttons open them (e2e uses the file chooser like a user).
+  Base UI radios are named through `aria-labelledby`. Lint rules for label association and
+  role-vs-tag are relaxed for the vendored `components/ui` only.
+- **Blob previews** use a `BlobImage` component that sets `src` imperatively and revokes the URL
+  on change or unmount. It is StrictMode-safe and avoids setting state in an effect.
