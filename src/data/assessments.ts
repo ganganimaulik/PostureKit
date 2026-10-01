@@ -129,12 +129,18 @@ export const assessmentsRepo = {
     )
   },
 
-  /** Back to draft (after the clinician confirms). The stored results go until it is finalized again. */
+  /**
+   * Back to draft (after the clinician confirms). The stored results go until it is finalized
+   * again, and so do its reports and the comparisons it is part of: they showed those results.
+   */
   async reopen(id: string): Promise<Assessment> {
     return guardStorage(() =>
-      db.transaction('rw', db.assessments, async () => {
+      db.transaction('rw', [db.assessments, db.reports], async () => {
         const existing = await db.assessments.get(id)
         if (!existing) throw new Error(`Assessment ${id} not found`)
+        await db.reports
+          .filter((r) => r.assessmentId === id || r.compareAssessmentId === id)
+          .delete()
         const {
           results: _results,
           algorithmVersion: _version,

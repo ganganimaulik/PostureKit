@@ -383,3 +383,54 @@ Short dated entries: what was decided, and why. Newest last.
   measurements can't have negative limits. Reset removes the clinic row (back to the default,
   or unrated for clinic-defined measurements). Ranges apply to drafts; finalized assessments
   keep theirs.
+
+## 2026-10-01 · M6
+
+- **Fonts:** Noto Sans 2.015 (Regular, Bold) with Noto Sans Math 3.000 as a per-character
+  fallback through react-pdf's `fontFamily` array, self-hosted in `public/fonts/` (from Google
+  Fonts, SIL OFL 1.1, licences alongside). Noto Sans has ° – ± × − · but not ≤ ≥ →.
+  `fonts.test.ts` (fontkit) checks every character the reports can print, regular and bold.
+- **Hyphenation:** only words of 13 letters or more may break, with react-pdf's own English
+  hyphenator ("hyperextension" in a narrow cell); values, units and measurement names stay
+  whole.
+- **react-pdf line height:** none on the page. react-pdf turns a unitless `lineHeight` into
+  points where it is set and children inherit the points, so 14 pt headings overlapped the next
+  line, and the footer's page counter (a `render` prop) silently disappeared with the whole
+  footer. Noto Sans's own line height is 1.36. The PDF tests now read the text back (unpdf, a
+  dev dependency) and check the footer on every page.
+- **Page breaks:** each view (photo and table) stays on one page, and section headings stay with
+  their content (`minPresenceAhead`, which react-pdf only honours on a sibling of the content).
+- **Annotated photos** reuse the editor's shape factory on an offscreen Konva stage, with lines
+  and labels 1.35× heavier than on screen, exported at 2× (2000 px at most on the long edge) as
+  JPEG at 0.85. Labels show the stored values, so the photo matches the tables.
+- **Report contents** follow SPEC §10. Plumb rows move from the per-view tables to "Plumb-line
+  deviations", shown only when a view is calibrated. Without a clinic name the header carries
+  the title alone. The footer adds the clinic's report footer text when set. The comparison's
+  patient block shows "Before → after" dates instead of one assessed date.
+- **Stored PDFs:** one per assessment and one per comparison pair (`compareAssessmentId` is the
+  earlier assessment); regenerating replaces it. "Delete PDF" frees the space, as the
+  storage-full message suggests. Reopening an assessment deletes the reports that show its
+  results, so a report never disagrees with its assessment.
+- **Preview** is an iframe of the stored PDF instead of `<PDFViewer>` (SPEC §10). PDFViewer is
+  the same browser viewer in an iframe, but it renders the document again, photos included, on
+  every visit, and could differ from the file that is shared. Browsers without an inline PDF
+  viewer (`navigator.pdfViewerEnabled` false, e.g. Chrome on Android) get a note pointing to
+  Open, Download and Share instead of an empty frame.
+- **Share** builds the `File` when the report loads, so the Share button calls `navigator.share`
+  straight from the tap. It only appears when `navigator.canShare({ files })` is true.
+- **Compare:** the patient page shows Compare once two finalized assessments of one protocol
+  exist, preselecting the latest such assessment and the one before it. The earlier assessment
+  is A whatever the order picked. Change is B − A; for left/right (symmetric) measurements it is
+  the change in size, as they are rated and judged (SPEC §8.5). Rows with no value in either are
+  left out. Both sides come from the finalized snapshots. The screen lives in
+  `src/features/compare` (SPEC §3).
+- **Live queries:** dexie-react-hooks keeps returning the previous result while a query re-runs
+  for new arguments, so the compare page drew its photos from the empty view list it had before
+  the assessment ids arrived. The id-keyed hooks now report loading until their own result
+  arrives (`useQueryFor` in `src/data/hooks.ts`).
+- **Bundle:** react-pdf loads only when a PDF is made (441 kB gzipped, lazy). Initial JS is
+  225.8 kB gzipped. Vite's warning about that chunk's size (over 500 kB minified) is expected.
+- **Tests:** a Vitest `pdf` project renders both documents in Node with the real fonts. E2E makes,
+  downloads, regenerates and deletes a report, checks that reopening clears it, and compares two
+  assessments into a comparison PDF. The local photo run also finalizes the real standing and
+  sitting photos and saves their reports to `test-results/photos/`.

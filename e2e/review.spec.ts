@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { addSittingPhotos, confirmView, newSittingAssessment } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
-import { makeJpeg } from './photos.ts'
 
 // Review, finalize, reopen, the dashboard, patient trends and reference ranges (docs/SPEC.md §5,
 // M5), with the fake estimator.
@@ -8,32 +8,7 @@ import { makeJpeg } from './photos.ts'
 async function sittingDraft(page: Page) {
   await finishSetup(page)
   await addPatient(page, 'Meera Iyer')
-  await page.getByRole('link', { name: 'New assessment' }).click()
-  await page.getByRole('radio', { name: 'Sitting' }).click()
-  await page.getByRole('button', { name: 'Continue to capture' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Sitting assessment' })).toBeVisible()
-}
-
-async function addPhotos(page: Page) {
-  const photo = await makeJpeg(page, 600, 900)
-  for (const view of ['sit_right', 'sit_left']) {
-    const card = page.locator(`[data-view="${view}"]`)
-    const chooser = page.waitForEvent('filechooser')
-    await card.getByRole('button', { name: 'Upload photo' }).click()
-    await (await chooser).setFiles({ name: `${view}.jpg`, mimeType: 'image/jpeg', buffer: photo })
-    await expect(card.getByText('Photo added')).toBeVisible()
-  }
-}
-
-/** Confirms every landmark of the current analyse view: the AI ones, then the estimated C7. */
-async function confirmView(page: Page, tab: RegExp) {
-  await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: tab }).click()
-  await page.getByRole('button', { name: 'Confirm all AI points (8)' }).click()
-  await page.getByRole('tab', { name: 'Landmarks' }).click()
-  await page.getByRole('button', { name: 'Confirm C7 spinous process' }).click()
-  await expect(
-    page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: tab }),
-  ).toContainText('Complete')
+  await newSittingAssessment(page)
 }
 
 test('review, finalize and reopen; the dashboard and trends follow @wide', async ({ page }) => {
@@ -46,7 +21,7 @@ test('review, finalize and reopen; the dashboard and trends follow @wide', async
   await expect(drafts).toContainText('0 of 2 views ready')
   await drafts.getByRole('link', { name: /Add photos/ }).click()
   await expect(page).toHaveURL(/\/capture$/)
-  await addPhotos(page)
+  await addSittingPhotos(page)
 
   // Review lists what blocks finalizing.
   await page.getByRole('link', { name: 'Review', exact: true }).click()

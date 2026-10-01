@@ -4,8 +4,7 @@ export const STEPS = [
   { id: 'capture', label: 'Capture', available: true },
   { id: 'analyse', label: 'Analyse', available: true },
   { id: 'review', label: 'Review', available: true },
-  // Report arrives in M6.
-  { id: 'report', label: 'Report', available: false },
+  { id: 'report', label: 'Report', available: true },
 ] as const
 
 export type StepId = (typeof STEPS)[number]['id']

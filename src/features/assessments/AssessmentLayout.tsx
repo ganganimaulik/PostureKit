@@ -52,8 +52,8 @@ function ReopenButton({ assessment }: { assessment: Assessment }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Reopen this assessment?</AlertDialogTitle>
             <AlertDialogDescription>
-              It goes back to draft so you can change it. Its stored results are cleared until you
-              finalize it again.
+              It goes back to draft so you can change it. Its stored results and reports are cleared
+              until you finalize it again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

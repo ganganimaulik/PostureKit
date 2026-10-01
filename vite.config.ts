@@ -36,12 +36,22 @@ export default defineConfig(({ mode }) => ({
         },
       },
       {
+        // PDF rendering and font checks run in Node, with the font files from public/fonts.
+        extends: true,
+        test: {
+          name: 'pdf',
+          environment: 'node',
+          include: ['src/features/reports/pdf/**/*.test.{ts,tsx}'],
+        },
+      },
+      {
         extends: true,
         test: {
           name: 'app',
           environment: 'jsdom',
           include: ['src/**/*.test.{ts,tsx}'],
-          exclude: ['src/core/**', 'src/data/**'],
+          // The data project runs src/data's .ts tests; its hook tests (.tsx) need jsdom.
+          exclude: ['src/core/**', 'src/data/**/*.test.ts', 'src/features/reports/pdf/**'],
           setupFiles: ['./src/test/setup.ts'],
         },
       },

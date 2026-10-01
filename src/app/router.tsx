@@ -45,6 +45,12 @@ export const createRoutes = (): RouteObject[] => [
           { path: 'patients/:patientId', Component: PatientDetailPage },
           { path: 'patients/:patientId/edit', lazy: { Component: patientForm } },
           {
+            path: 'patients/:patientId/compare',
+            lazy: {
+              Component: async () => (await import('@/features/compare/ComparePage')).ComparePage,
+            },
+          },
+          {
             path: 'settings',
             Component: SettingsLayout,
             children: [
@@ -127,8 +133,7 @@ export const createRoutes = (): RouteObject[] => [
               {
                 path: 'report',
                 lazy: {
-                  Component: async () =>
-                    (await import('@/features/assessments/StepPlaceholder')).ReportPlaceholder,
+                  Component: async () => (await import('@/features/reports/ReportStep')).ReportStep,
                 },
               },
             ],

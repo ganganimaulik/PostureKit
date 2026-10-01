@@ -26,8 +26,8 @@ Node 24 (`.nvmrc`), npm 11 · Vite 8.3 (Rolldown) · React 19.3 · TypeScript 6.
 React Router 8.4, data mode · Tailwind 4.3 via `@tailwindcss/vite` · shadcn CLI 4.21 with Base UI
 (`@base-ui/react`, style `base-nova`), lucide-react, sonner, `cn` · `@mediapipe/tasks-vision` 1.0.1 ·
 Vitest 5 + Testing Library + fake-indexeddb · Playwright 1.63 · oxlint 1.86 + Prettier 3.
-Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6 (`@hookform/resolvers`),
-Konva 10 + react-konva 19, zustand 5, recharts 3 (lazy). Later: @react-pdf/renderer, vite-plugin-pwa.
+Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6, Konva 10 + react-konva 19,
+zustand 5, recharts 3, @react-pdf/renderer 4.9; dev: fontkit, unpdf. Later: vite-plugin-pwa.
 
 ## Commands
 
@@ -40,7 +40,7 @@ first on PATH).
 | `npm run dev:lan`                                      | Same over https on the LAN (self-signed), so an iPad on the network can use its camera                      |
 | `npm run build`                                        | `tsc -b` + production build (`prebuild` runs fetch-models `--strict`)                                       |
 | `npm run check`                                        | typecheck + oxlint + Prettier check + Vitest with coverage (src/core ≥ 90 %). Must pass before every commit |
-| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core` and `data`: node, `app`: jsdom)                                                     |
+| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core`, `data`, `pdf`: node; `app`: jsdom)                                                 |
 | `npm run test:e2e`                                     | Playwright (desktop, tablet, phone) against a `--mode e2e` build on :4174                                   |
 | `npm run test:photos`                                  | Local only: real MediaPipe on `local-fixtures/`; writes `test-results/photos/` (summary.md, screenshots)    |
 | `npm run format`                                       | Prettier write                                                                                              |
@@ -56,8 +56,8 @@ src/
   core/           PURE TS domain: types, geometry, protocols, measurements (M1)
   pose/           PoseEstimator, mediapipe/fake, postprocess, capture check (M3); assets.ts GENERATED
   data/           db.ts (Dexie schema, private), repositories, hooks.ts, backup.ts (lazy import)
-  features/       one folder per feature: dashboard, patients, assessments, capture, editor, review
-                  editor/: store.ts (zustand, undo), EditorCanvas (Konva), LandmarkEditor
+  features/       one folder per feature: dashboard, patients, assessments, capture, editor (zustand
+                  store + Konva canvas), review, compare, reports (pdf/ = react-pdf documents)
   components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
   hooks/          shared hooks (use-media-query, use-mobile for the shadcn sidebar)
   lib/            helpers (utils.ts re-exports cn)
@@ -86,8 +86,8 @@ local-fixtures/   the user's real test photos (git-ignored)
   ≥ 1280 px (expanded). Use `useMediaQuery(DESKTOP_QUERY)` / `useIsMobile()`, not ad-hoc listeners.
 - Side words in UI and reports are always the patient's left/right, never the image's.
 - IDs from `crypto.randomUUID()`, timestamps as ISO strings, Blobs (never base64) in storage.
-- Tests live next to the code as `*.test.ts(x)`. Vitest projects: `core` (node), `data` (node +
-  fake-indexeddb; jsdom Blobs don't survive it), `app` (jsdom). `.env.test` and `.env.e2e` set
+- Tests live next to the code as `*.test.ts(x)`. `data` runs in node (jsdom Blobs don't survive
+  fake-indexeddb); its hook tests (`.test.tsx`) run in `app`. `.env.test` and `.env.e2e` set
   `VITE_POSE_ESTIMATOR=fake`. E2E: wait for the next page after async saves; pick files with the
   file chooser; specs typecheck with `tsconfig.e2e.json` (DOM lib for `page.evaluate`).
 - Prettier: no semicolons, single quotes, width 100. Commit only after `npm run check` passes.
@@ -101,7 +101,7 @@ local-fixtures/   the user's real test photos (git-ignored)
   `evaluateResults(results, { sex, overrides })` → `generateObservations(evaluated)`;
   `compareValues` and `bilateralPairs` for compare and the R-vs-L table; `formatValue` and
   `formatRange` for display; `reviewView` and `finalizeBlockers` for view status.
-- Drawing: `measurementShapes(result, input)` (editor now, report images in M6), `viewMeasurements`,
+- Drawing: `measurementShapes(result, input)` (editor and report photos), `viewMeasurements`,
   `guidedSteps`, `plumbLine`, `levelGrid`. Each measurement declares its `overlay` geometry.
 - Result keys are `${id}` or `${id}_r` / `${id}_l`; ranges key on the base id.
 
@@ -128,8 +128,7 @@ local-fixtures/   the user's real test photos (git-ignored)
   GPU compiles shaders on its first detection (6 s cold on an M2 Pro, 0.5 s once cached).
 - Playwright's default headless shell renders WebGL in software (SwiftShader); `channel:
 'chromium'` uses the real GPU. Chromium fakes a camera with `--use-fake-device-for-media-stream`.
-- An absolutely positioned SVG over an image needs a box sized by the image: grid and flex
-  stretch items by default (`self-start`), and the SVG then drifts off the photo.
+- An overlay positioned over a photo or video needs a box sized by it (`self-start` in grid/flex).
 - Apply EXIF orientation before detection.
 - Konva: scale point radius and stroke width by 1 / stage scale; set `pixelRatio` for crisp exports.
   react-konva only re-applies props that changed, so after a drop put the node where the store
@@ -139,12 +138,13 @@ local-fixtures/   the user's real test photos (git-ignored)
 - Safari can clear a site's IndexedDB after 7 days without use; web apps added to the Home Screen
   are exempt. Call `navigator.storage.persist()`, tell iPad users to add the app to the Home
   Screen, and nudge backups.
-- Dexie: never edit an existing `db.version()`; add a new version with `upgrade()`. Keep Blobs in
-  their own tables so list queries stay fast. Use fake-indexeddb in Vitest.
+- Dexie: never edit a `db.version()`; add one with `upgrade()`. Blobs live in their own tables.
+  `useLiveQuery` keeps the old result while re-running for new arguments: use `useQueryFor`.
 - `navigator.share` needs transient user activation: call it straight from a click handler.
 - DeviceOrientation Euler angles hit gimbal lock when the device is upright; derive roll and pitch
   from the gravity vector (SPEC §6).
-- react-pdf: pass images as data URLs, register fonts before rendering, check glyph coverage.
+- react-pdf 4.9: images as data URLs, fonts registered first, no `lineHeight` on the page or a
+  footer's ancestors (`render` text vanishes); `minPresenceAhead` only works on a sibling.
 - iOS Safari: `DeviceOrientationEvent.requestPermission()` works only from a user gesture;
   `getUserMedia` needs a secure context.
 - jsdom has no `matchMedia`; `src/test/setup.ts` stubs it from `window.innerWidth` (default 1024).

@@ -214,6 +214,54 @@ async function measureDrag(page: Page, analyse: string) {
   )
 }
 
+const VIEW_LABEL: Record<string, string> = {
+  anterior: 'Front',
+  posterior: 'Back',
+  posterior_feet: 'Heels (close-up)',
+  lateral_right: 'Right side',
+  lateral_left: 'Left side',
+  sit_right: 'Right side',
+  sit_left: 'Left side',
+}
+
+/**
+ * docs/SPEC.md §10, M6: confirms every landmark, finalizes and saves the report PDF to
+ * test-results/photos/ for a look at real photos in print. Views switch with the tabs, so each
+ * editor saves as it closes.
+ */
+async function finalizeAndReport(page: Page, run: Run) {
+  const toolbar = page.getByRole('toolbar')
+  for (const view of Object.keys(run.photos)) {
+    const label = (VIEW_LABEL[view] ?? view).replace(/[()]/g, '\\$&')
+    const tab = page
+      .getByRole('tablist', { name: 'Views' })
+      .getByRole('tab', { name: new RegExp(`^${label}`) })
+    await tab.click()
+    await expect(page.getByRole('application', { name: /photo with landmarks$/ })).toBeVisible()
+    const confirmAi = page.getByRole('button', { name: /^Confirm all AI points/ })
+    if ((await confirmAi.count()) > 0) await confirmAi.click()
+    await page.getByRole('tab', { name: 'Landmarks' }).click()
+    const confirm = page
+      .getByRole('list', { name: 'Landmarks' })
+      .getByRole('button', { name: /^Confirm / })
+    while ((await confirm.count()) > 0) await confirm.first().click()
+    await expect(tab).toContainText('Complete')
+  }
+  await expect(toolbar.getByText('Saved')).toBeVisible()
+  await page.getByRole('link', { name: 'Review', exact: true }).click()
+  await expect(page.getByText('Ready to finalize')).toBeVisible()
+  await page.getByRole('button', { name: 'Finalize' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
+  await expect(page.getByText('Assessment finalized.')).toBeVisible()
+  await page.getByRole('link', { name: 'Report', exact: true }).click()
+  await page.getByRole('button', { name: 'Create report' }).click()
+  const link = page.getByRole('link', { name: 'Download PDF' })
+  await expect(link).toHaveAttribute('href', /^blob:/, { timeout: 60_000 })
+  const download = page.waitForEvent('download')
+  await link.click()
+  await (await download).saveAs(path.join(OUT, `${run.name}-report.pdf`))
+}
+
 for (const run of RUNS) {
   test(`${run.name}: ${Object.values(run.photos).join(', ')}`, async ({ page }) => {
     page.on('console', (message) => consoleLines.push(`[${message.type()}] ${message.text()}`))
@@ -291,6 +339,10 @@ for (const run of RUNS) {
         expect.soft(row.ai, `${run.name} ${view} (${row.file}) has AI landmarks`).toBeGreaterThan(0)
       }
     }
-    if (run.name === 'standing') await measureDrag(page, analyse)
+    if (run.name === 'standing') {
+      await measureDrag(page, analyse)
+      await expect(page.getByRole('toolbar').getByText('Saved')).toBeVisible()
+    }
+    if (run.name === 'standing' || run.name === 'sitting') await finalizeAndReport(page, run)
   })
 }

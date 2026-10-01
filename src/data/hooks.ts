@@ -5,8 +5,28 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { assessmentsRepo, imagesRepo, viewsRepo } from './assessments'
 import { patientsRepo } from './patients'
 import { referenceRangesRepo } from './reference-ranges'
+import { reportsRepo } from './reports'
 import { settingsRepo } from './settings'
-import type { Assessment, AssessmentView, Patient, Settings, StoredReferenceRange } from './types'
+import type {
+  Assessment,
+  AssessmentView,
+  Patient,
+  Report,
+  Settings,
+  StoredReferenceRange,
+} from './types'
+
+/**
+ * useLiveQuery keeps returning the previous result while it re-runs for new arguments. This
+ * reports loading instead, until the result for these arguments arrives, so a page never shows
+ * (or acts on) another record's data: on first load, an id that was undefined is still "not
+ * found" for a moment after it arrives.
+ */
+function useQueryFor<T>(args: readonly unknown[], querier: () => Promise<T>): T | undefined {
+  const key = JSON.stringify(args)
+  const result = useLiveQuery(async () => ({ key, value: await querier() }), [key])
+  return result?.key === key ? result.value : undefined
+}
 
 /** null until first-run setup has created the settings row. */
 export const useSettings = (): Settings | null | undefined =>
@@ -21,29 +41,25 @@ export const usePatients = (search = ''): Patient[] | undefined =>
 
 /** null when there is no such patient. */
 export const usePatient = (id: string | undefined): Patient | null | undefined =>
-  useLiveQuery(async () => (id ? ((await patientsRepo.get(id)) ?? null) : null), [id])
+  useQueryFor([id], async () => (id ? ((await patientsRepo.get(id)) ?? null) : null))
 
 export const usePatientAssessments = (patientId: string | undefined): Assessment[] | undefined =>
-  useLiveQuery(
-    async () => (patientId ? assessmentsRepo.listForPatient(patientId) : []),
-    [patientId],
-  )
+  useQueryFor([patientId], async () => (patientId ? assessmentsRepo.listForPatient(patientId) : []))
 
 /** null when there is no such assessment. */
 export const useAssessment = (id: string | undefined): Assessment | null | undefined =>
-  useLiveQuery(async () => (id ? ((await assessmentsRepo.get(id)) ?? null) : null), [id])
+  useQueryFor([id], async () => (id ? ((await assessmentsRepo.get(id)) ?? null) : null))
 
 export const useAssessmentViews = (
   assessmentId: string | undefined,
 ): AssessmentView[] | undefined =>
-  useLiveQuery(
-    async () => (assessmentId ? viewsRepo.listForAssessment(assessmentId) : []),
-    [assessmentId],
+  useQueryFor([assessmentId], async () =>
+    assessmentId ? viewsRepo.listForAssessment(assessmentId) : [],
   )
 
 /** The stored photo; null when there is none. */
 export const useImage = (id: string | undefined): Blob | null | undefined =>
-  useLiveQuery(async () => (id ? ((await imagesRepo.get(id))?.blob ?? null) : null), [id])
+  useQueryFor([id], async () => (id ? ((await imagesRepo.get(id))?.blob ?? null) : null))
 
 /** The clinic's reference-range overrides (empty until the clinic edits any). */
 export const useReferenceRanges = (): StoredReferenceRange[] | undefined =>
@@ -75,3 +91,12 @@ export const useDraftSummaries = (): AssessmentSummary[] | undefined =>
 /** The most recently finalized assessments (dashboard). */
 export const useRecentFinalized = (limit: number): AssessmentSummary[] | undefined =>
   useLiveQuery(async () => summarize(await assessmentsRepo.listFinalized(limit)), [limit])
+
+/** The stored PDF for an assessment (or a comparison); null when there is none yet. */
+export const useLatestReport = (
+  assessmentId: string | undefined,
+  compareAssessmentId?: string,
+): Report | null | undefined =>
+  useQueryFor([assessmentId, compareAssessmentId], async () =>
+    assessmentId ? ((await reportsRepo.latest(assessmentId, compareAssessmentId)) ?? null) : null,
+  )

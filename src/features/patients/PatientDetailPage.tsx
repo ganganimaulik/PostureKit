@@ -16,6 +16,7 @@ import { formatValue, getView, measurementById } from '@/core'
 import { patientsRepo, usePatient, usePatientAssessments, userMessage, type Patient } from '@/data'
 import { SIDE_WORD } from '@/features/review/result-text'
 import { ageInYears, formatDate, sexLabel } from '@/lib/format'
+import { CompareButton } from '@/features/compare/CompareDialog'
 import { trendSeries, type TrendSeries } from './trends'
 
 // recharts loads only when a patient has something to chart.
@@ -222,6 +223,7 @@ export function PatientDetailPage() {
   const { patientId } = useParams()
   const navigate = useNavigate()
   const patient = usePatient(patientId)
+  const assessments = usePatientAssessments(patientId)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -251,6 +253,7 @@ export function PatientDetailPage() {
               <Plus aria-hidden />
               New assessment
             </Link>
+            {assessments && <CompareButton patientId={patient.id} assessments={assessments} />}
             <Link
               to={`/patients/${patient.id}/edit`}
               className={buttonVariants({ variant: 'outline' })}

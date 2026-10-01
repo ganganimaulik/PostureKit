@@ -109,9 +109,13 @@ loads with the analyse step (126 kB gzipped).
 
 ## M6 Reports and compare
 
-- [ ] Standing and sitting PDFs (fonts with glyph coverage test, annotated images, tables, footer)
-- [ ] Compare screen and comparison PDF
-- [ ] Download, preview, share (fresh user tap)
+- [x] Standing and sitting PDFs (fonts with glyph coverage test, annotated images, tables, footer)
+- [x] Compare screen and comparison PDF
+- [x] Download, preview, share (fresh user tap)
+- [x] Stored PDFs: one per assessment and per comparison pair, regenerate, delete; reopen clears
+      them
+- [x] PDF text tests (footer on every page, symbols), report component tests; e2e for create →
+      download → regenerate → delete → reopen, and for compare → comparison PDF
 
 ## M7 Hardening
 
