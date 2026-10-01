@@ -65,12 +65,61 @@ export const createRoutes = (): RouteObject[] => [
             ],
           },
           {
-            // Capture (MediaPipe), the Konva editor and react-pdf will load from here.
-            path: 'assessments/:assessmentId/:step',
+            path: 'assessments/new',
             lazy: {
               Component: async () =>
-                (await import('@/features/assessments/AssessmentWizardPage')).AssessmentWizardPage,
+                (await import('@/features/assessments/NewAssessmentPage')).NewAssessmentPage,
             },
+          },
+          {
+            // The wizard; capture loads MediaPipe on demand (and later the Konva editor and
+            // react-pdf).
+            path: 'assessments/:assessmentId',
+            lazy: {
+              Component: async () =>
+                (await import('@/features/assessments/AssessmentLayout')).AssessmentLayout,
+            },
+            children: [
+              {
+                index: true,
+                loader: ({ params }) => redirect(`/assessments/${params.assessmentId}/capture`),
+              },
+              {
+                path: 'setup',
+                lazy: {
+                  Component: async () =>
+                    (await import('@/features/assessments/SetupStep')).SetupStep,
+                },
+              },
+              {
+                path: 'capture',
+                lazy: {
+                  Component: async () =>
+                    (await import('@/features/assessments/CaptureStep')).CaptureStep,
+                },
+              },
+              {
+                path: 'analyse',
+                lazy: {
+                  Component: async () =>
+                    (await import('@/features/assessments/AnalyseStep')).AnalyseStep,
+                },
+              },
+              {
+                path: 'review',
+                lazy: {
+                  Component: async () =>
+                    (await import('@/features/assessments/StepPlaceholder')).ReviewPlaceholder,
+                },
+              },
+              {
+                path: 'report',
+                lazy: {
+                  Component: async () =>
+                    (await import('@/features/assessments/StepPlaceholder')).ReportPlaceholder,
+                },
+              },
+            ],
           },
           { path: '*', Component: NotFoundPage },
         ],

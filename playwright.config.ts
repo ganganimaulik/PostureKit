@@ -18,6 +18,11 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    // Chromium's fake camera, so the capture dialog can be tested without hardware.
+    permissions: ['camera'],
+    launchOptions: {
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    },
   },
   // Tests tagged @wide need the desktop/tablet sidebar; @phone tests need the phone sheet.
   projects: [

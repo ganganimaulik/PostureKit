@@ -3,7 +3,8 @@
   "references": [
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.core.json" },
-    { "path": "./tsconfig.node.json" }
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.e2e.json" }
   ],
   // Mirrors tsconfig.app.json so tools that only read the root config (shadcn) see the alias.
   // TypeScript 6 deprecates baseUrl, so paths are relative to this file.

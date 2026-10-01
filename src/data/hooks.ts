@@ -2,10 +2,10 @@
 // backend can replace Dexie later without touching them. `undefined` means still loading.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { assessmentsRepo } from './assessments'
+import { assessmentsRepo, imagesRepo, viewsRepo } from './assessments'
 import { patientsRepo } from './patients'
 import { settingsRepo } from './settings'
-import type { Assessment, Patient, Settings } from './types'
+import type { Assessment, AssessmentView, Patient, Settings } from './types'
 
 /** null until first-run setup has created the settings row. */
 export const useSettings = (): Settings | null | undefined =>
@@ -27,3 +27,19 @@ export const usePatientAssessments = (patientId: string | undefined): Assessment
     async () => (patientId ? assessmentsRepo.listForPatient(patientId) : []),
     [patientId],
   )
+
+/** null when there is no such assessment. */
+export const useAssessment = (id: string | undefined): Assessment | null | undefined =>
+  useLiveQuery(async () => (id ? ((await assessmentsRepo.get(id)) ?? null) : null), [id])
+
+export const useAssessmentViews = (
+  assessmentId: string | undefined,
+): AssessmentView[] | undefined =>
+  useLiveQuery(
+    async () => (assessmentId ? viewsRepo.listForAssessment(assessmentId) : []),
+    [assessmentId],
+  )
+
+/** The stored photo; null when there is none. */
+export const useImage = (id: string | undefined): Blob | null | undefined =>
+  useLiveQuery(async () => (id ? ((await imagesRepo.get(id))?.blob ?? null) : null), [id])

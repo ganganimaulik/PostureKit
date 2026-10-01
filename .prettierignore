@@ -1,5 +1,6 @@
 dist
 dist-e2e
+dist-photos
 coverage
 playwright-report
 test-results

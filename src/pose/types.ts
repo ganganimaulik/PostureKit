@@ -1,0 +1,22 @@
+import type { RawPose, ViewId } from '@/core'
+
+export type { RawPose }
+
+export interface LoadProgress {
+  /** Downloading the model file, then starting the WASM runtime. */
+  stage: 'model' | 'runtime'
+  loaded?: number
+  total?: number
+}
+
+export type PoseSource = ImageBitmap | HTMLCanvasElement
+
+/** docs/SPEC.md §3. Keypoints come back in image px. */
+export interface PoseEstimator {
+  /** Recorded on each view as `poseModel`. */
+  readonly model: string
+  load(onProgress?: (progress: LoadProgress) => void): Promise<void>
+  /** Largest person first. */
+  detectImage(src: PoseSource, opts: { view: ViewId }): Promise<RawPose[]>
+  dispose(): void
+}

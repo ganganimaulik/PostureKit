@@ -22,5 +22,10 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e/**/*.ts", "scripts/**/*"]
+  "include": [
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.photos.config.ts",
+    "scripts/**/*"
+  ]
 }

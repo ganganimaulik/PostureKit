@@ -44,6 +44,8 @@ export interface ViewDefinition {
   label: string
   /** Used inside sentences, e.g. "Shoulders (front view): …". */
   phrase: string
+  /** One-line positioning instruction for the capture card. */
+  instruction: string
   optional: boolean
   /** Side views: the patient's side that faces the camera. */
   nearSide?: Side
@@ -235,6 +237,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'front',
     label: 'Front',
     phrase: 'front view',
+    instruction: 'Patient faces the camera, feet hip-width apart, arms relaxed at the sides.',
     optional: false,
     landmarks: ANTERIOR_LANDMARKS,
   },
@@ -244,6 +247,8 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'back',
     label: 'Back',
     phrase: 'back view',
+    instruction:
+      'Patient faces away from the camera, feet hip-width apart, arms relaxed at the sides.',
     optional: false,
     landmarks: POSTERIOR_LANDMARKS,
   },
@@ -253,6 +258,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'side',
     label: 'Right side',
     phrase: 'right side view',
+    instruction: "Patient's right side faces the camera, looking straight ahead, arms relaxed.",
     optional: false,
     nearSide: 'R',
     defaultAnteriorSign: 1,
@@ -264,6 +270,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'side',
     label: 'Left side',
     phrase: 'left side view',
+    instruction: "Patient's left side faces the camera, looking straight ahead, arms relaxed.",
     optional: false,
     nearSide: 'L',
     defaultAnteriorSign: -1,
@@ -275,6 +282,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'feet',
     label: 'Heels (close-up)',
     phrase: 'heel close-up',
+    instruction: 'From behind, close up: both lower legs and heels fill the frame.',
     optional: true,
     landmarks: FEET_LANDMARKS,
   },
@@ -284,6 +292,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'side',
     label: 'Right side',
     phrase: 'right side view',
+    instruction: "Patient's right side faces the camera, sitting as they usually work.",
     optional: false,
     nearSide: 'R',
     defaultAnteriorSign: 1,
@@ -295,6 +304,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     kind: 'side',
     label: 'Left side',
     phrase: 'left side view',
+    instruction: "Patient's left side faces the camera, sitting as they usually work.",
     optional: false,
     nearSide: 'L',
     defaultAnteriorSign: -1,

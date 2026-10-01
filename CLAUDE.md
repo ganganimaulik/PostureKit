@@ -38,10 +38,12 @@ first on PATH).
 | Command                                                | What it does                                                                                                |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                                          | Vite dev server (`predev` runs fetch-models; offline it warns and continues)                                |
+| `npm run dev:lan`                                      | Same over https on the LAN (self-signed), so an iPad on the network can use its camera                      |
 | `npm run build`                                        | `tsc -b` + production build (`prebuild` runs fetch-models `--strict`)                                       |
 | `npm run check`                                        | typecheck + oxlint + Prettier check + Vitest with coverage (src/core ≥ 90 %). Must pass before every commit |
-| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core`: node, `app`: jsdom)                                                                |
+| `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core` and `data`: node, `app`: jsdom)                                                     |
 | `npm run test:e2e`                                     | Playwright (desktop, tablet, phone) against a `--mode e2e` build on :4174                                   |
+| `npm run test:photos`                                  | Local only: real MediaPipe on `local-fixtures/`; writes `test-results/photos/` (summary.md, screenshots)    |
 | `npm run format`                                       | Prettier write                                                                                              |
 | `npm run fetch-models`                                 | Copy MediaPipe WASM and download the pose model into `public/`                                              |
 | `npx shadcn@4.21.0 add <name>`                         | Add a shadcn component, then run `npm run format`                                                           |
@@ -53,7 +55,7 @@ src/
   app/            router.tsx (route objects + createAppRouter), layouts/, RouteError, RouteLoading
   config.ts       APP_NAME, ALGORITHM_VERSION, FEATURES (poseEstimator from VITE_POSE_ESTIMATOR)
   core/           PURE TS domain: types, geometry, protocols, measurements (M1)
-  pose/           PoseEstimator, mediapipe/fake, postprocess (M3); assets.ts is GENERATED
+  pose/           PoseEstimator, mediapipe/fake, postprocess, capture check (M3); assets.ts GENERATED
   data/           db.ts (Dexie schema, private), repositories, hooks.ts, backup.ts (lazy import)
   features/       one folder per feature: dashboard, patients, assessments, capture, editor, ...
   components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
@@ -62,6 +64,7 @@ src/
   test/setup.ts   jsdom setup: jest-dom, fake-indexeddb, matchMedia stub
 scripts/          fetch-models.mjs
 e2e/              Playwright specs (tags: @wide = desktop+tablet, @phone = phone)
+e2e-photos/       local-only real-photo run (playwright.photos.config.ts, never in CI)
 public/           mediapipe/<version>/ and models/ are git-ignored, filled by fetch-models
 local-fixtures/   the user's real test photos (git-ignored)
 ```
@@ -86,7 +89,7 @@ local-fixtures/   the user's real test photos (git-ignored)
 - Tests live next to the code as `*.test.ts(x)`. Vitest projects: `core` (node), `data` (node +
   fake-indexeddb; jsdom Blobs don't survive it), `app` (jsdom). `.env.test` and `.env.e2e` set
   `VITE_POSE_ESTIMATOR=fake`. E2E: wait for the next page after async saves; pick files with the
-  file chooser.
+  file chooser; specs typecheck with `tsconfig.e2e.json` (DOM lib for `page.evaluate`).
 - Prettier: no semicolons, single quotes, width 100. Commit only after `npm run check` passes.
 - Bump `ALGORITHM_VERSION` in `src/config.ts` whenever a formula or estimator constant changes.
 
@@ -119,7 +122,12 @@ local-fixtures/   the user's real test photos (git-ignored)
 - MediaPipe coordinates are normalised; image y points down; MediaPipe "left" is the subject's
   left, which is on the image's right in a front view.
 - MediaPipe joins `${WASM_BASE}/vision_wasm_internal.js` (no trailing slash) and picks the SIMD or
-  no-SIMD build at runtime. The GPU delegate can fail on some devices; fall back to CPU.
+  no-SIMD build at runtime. We load the CPU delegate first: GPU compiles its shaders during the
+  first detection (about 6 s, blocking the main thread). GPU is the fallback (DECISIONS M3).
+- Playwright's default headless shell renders WebGL in software (SwiftShader); `channel:
+'chromium'` uses the real GPU. Chromium fakes a camera with `--use-fake-device-for-media-stream`.
+- An absolutely positioned SVG over an image needs a box sized by the image: grid and flex
+  stretch items by default (`self-start`), and the SVG then drifts off the photo.
 - Apply EXIF orientation before detection.
 - Konva: scale point radius and stroke width by 1 / stage scale; set `pixelRatio` for crisp exports.
 - Safari can clear a site's IndexedDB after 7 days without use; web apps added to the Home Screen

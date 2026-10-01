@@ -15,6 +15,7 @@ import {
   PAIRED_KEYPOINTS,
   type PairedKeypoint,
   PROTOCOLS,
+  requiredKeypoints,
   reviewView,
   templatePosition,
   viewsFor,
@@ -330,6 +331,29 @@ describe('estimators', () => {
         }
       }
     }
+  })
+})
+
+describe('requiredKeypoints', () => {
+  it('lists the keypoints behind each view’s required landmarks', () => {
+    // Ears, shoulders, hips (ASIS), knees (PAT, TT), ankles (TT, ANK).
+    expect(requiredKeypoints('anterior')).toEqual([7, 8, 11, 12, 23, 24, 25, 26, 27, 28])
+    // Shoulders (ACR, C7), hips (PSIS), heels.
+    expect(requiredKeypoints('posterior')).toEqual([11, 12, 23, 24, 29, 30])
+    // Heel close-up estimators read knees, ankles and heels.
+    expect(requiredKeypoints('posterior_feet')).toEqual([25, 26, 27, 28, 29, 30])
+  })
+
+  it('uses the near side for side views, and skips manual landmarks', () => {
+    expect(requiredKeypoints('lateral_right')).toEqual([8, 12, 24, 26, 28])
+    expect(requiredKeypoints('lateral_left')).toEqual([7, 11, 23, 25, 27])
+    expect(requiredKeypoints('lateral_right', 'L')).toEqual([7, 11, 23, 25, 27])
+    expect(requiredKeypoints('sit_right')).toEqual([6, 8, 12, 14, 16, 24, 26, 28])
+  })
+
+  it('every view has a positioning instruction', () => {
+    for (const view of Object.values(VIEWS))
+      expect(view.instruction.length, view.id).toBeGreaterThan(10)
   })
 })
 

@@ -86,6 +86,12 @@ export interface Assessment {
   updatedAt: string
 }
 
+/** A post-capture check result kept with the view so it still shows after a reload. */
+export interface StoredCaptureWarning {
+  code: string
+  message: string
+}
+
 export interface AssessmentView {
   id: string
   assessmentId: string
@@ -96,6 +102,8 @@ export interface AssessmentView {
   landmarks: Landmark[]
   calibration: ViewCalibration
   poseModel?: string
+  /** Post-capture check warnings for the current photo (empty = it passed). */
+  captureWarnings?: StoredCaptureWarning[]
   excludedReason?: string
   completed: boolean
 }

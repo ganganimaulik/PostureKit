@@ -1,4 +1,4 @@
-import { ClipboardList, Pencil, Trash2 } from 'lucide-react'
+import { ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -78,17 +78,19 @@ function Assessments({ patientId }: { patientId: string }) {
         ) : (
           <ul className="divide-y">
             {assessments.map((assessment) => (
-              <li
-                key={assessment.id}
-                className="flex items-center justify-between gap-2 py-2 text-sm"
-              >
-                <span>
-                  {formatDate(assessment.assessedAt)} ·{' '}
-                  {assessment.protocol === 'standing' ? 'Standing' : 'Sitting'}
-                </span>
-                <Badge variant={assessment.status === 'finalized' ? 'default' : 'secondary'}>
-                  {assessment.status === 'finalized' ? 'Finalized' : 'Draft'}
-                </Badge>
+              <li key={assessment.id}>
+                <Link
+                  to={`/assessments/${assessment.id}`}
+                  className="flex items-center justify-between gap-2 py-2 text-sm hover:underline"
+                >
+                  <span>
+                    {formatDate(assessment.assessedAt)} ·{' '}
+                    {assessment.protocol === 'standing' ? 'Standing' : 'Sitting'}
+                  </span>
+                  <Badge variant={assessment.status === 'finalized' ? 'default' : 'secondary'}>
+                    {assessment.status === 'finalized' ? 'Finalized' : 'Draft'}
+                  </Badge>
+                </Link>
               </li>
             ))}
           </ul>
@@ -127,6 +129,10 @@ export function PatientDetailPage() {
         description={patient.patientCode}
         actions={
           <>
+            <Link to={`/assessments/new?patientId=${patient.id}`} className={buttonVariants()}>
+              <Plus aria-hidden />
+              New assessment
+            </Link>
             <Link
               to={`/patients/${patient.id}/edit`}
               className={buttonVariants({ variant: 'outline' })}

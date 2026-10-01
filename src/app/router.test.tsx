@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { deleteAllData, settingsRepo } from '@/data'
+import { assessmentsRepo, deleteAllData, patientsRepo, settingsRepo } from '@/data'
 import { RouteError } from './RouteError'
 import { createRoutes } from './router'
 
@@ -67,14 +67,42 @@ describe('app shell', () => {
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
   })
 
-  it('lazy-loads the assessment wizard', async () => {
-    renderAt('/assessments/draft-1/capture')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Assessment' })).toBeInTheDocument()
+  it('lazy-loads the new-assessment page and the wizard steps', async () => {
+    renderAt('/assessments/new')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'New assessment' }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens a draft on its capture step', async () => {
+    const patient = await patientsRepo.create({
+      patientCode: 'P-0001',
+      fullName: 'Asha Rao',
+      sex: 'female',
+    })
+    const draft = await assessmentsRepo.create({
+      patientId: patient.id,
+      protocol: 'standing',
+      assessedAt: '2026-10-01',
+    })
+    const router = renderAt(`/assessments/${draft.id}`)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Standing assessment' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(`/assessments/${draft.id}/capture`)
     const steps = screen.getByRole('navigation', { name: 'Assessment steps' })
     expect(within(steps).getByRole('link', { name: /Capture/ })).toHaveAttribute(
       'aria-current',
-      'step',
+      'page',
     )
+    expect(await screen.findAllByRole('heading', { level: 3 })).toHaveLength(5)
+  })
+
+  it('shows not found for an unknown assessment', async () => {
+    renderAt('/assessments/nope/capture')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeInTheDocument()
   })
 
   it('renders clinic setup outside the shell', async () => {

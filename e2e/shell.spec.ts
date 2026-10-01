@@ -27,10 +27,9 @@ test('unknown paths show not found', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
 })
 
-test('the lazy assessment route loads on a direct visit', async ({ page }) => {
-  await page.goto('/assessments/draft-1/analyse')
-  await expect(page.getByRole('heading', { level: 1, name: 'Assessment' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Analyse/ })).toHaveAttribute('aria-current', 'step')
+test('the lazy new-assessment page loads on a direct visit', async ({ page }) => {
+  await page.goto('/assessments/new')
+  await expect(page.getByRole('heading', { level: 1, name: 'New assessment' })).toBeVisible()
 })
 
 test('the sidebar navigates between pages', { tag: '@wide' }, async ({ page }) => {

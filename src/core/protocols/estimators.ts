@@ -19,6 +19,46 @@ export interface EstimatorInput {
 
 type Estimator = (input: EstimatorInput) => Point | null
 
+/**
+ * The keypoints each estimator reads: on the landmark's own side, or on both sides. The
+ * post-capture check uses this to know which keypoints a view needs to see clearly.
+ */
+export const ESTIMATOR_INPUTS: Readonly<
+  Record<EstimatorId, readonly { keypoint: PairedKeypoint; side: 'own' | 'both' }[]>
+> = {
+  asis: [
+    { keypoint: 'hip', side: 'own' },
+    { keypoint: 'shoulder', side: 'own' },
+  ],
+  tibialTuberosity: [
+    { keypoint: 'knee', side: 'own' },
+    { keypoint: 'ankle', side: 'own' },
+  ],
+  c7Posterior: [{ keypoint: 'shoulder', side: 'both' }],
+  psis: [
+    { keypoint: 'hip', side: 'both' },
+    { keypoint: 'shoulder', side: 'own' },
+  ],
+  achillesMid: [
+    { keypoint: 'heel', side: 'own' },
+    { keypoint: 'ankle', side: 'own' },
+  ],
+  achillesInsertion: [
+    { keypoint: 'heel', side: 'own' },
+    { keypoint: 'ankle', side: 'own' },
+  ],
+  calf: [
+    { keypoint: 'heel', side: 'own' },
+    { keypoint: 'ankle', side: 'own' },
+    { keypoint: 'knee', side: 'own' },
+  ],
+  heelBase: [{ keypoint: 'heel', side: 'own' }],
+  c7Lateral: [
+    { keypoint: 'shoulder', side: 'own' },
+    { keypoint: 'ear', side: 'own' },
+  ],
+}
+
 const up = (p: Point, d: number): Point => ({ x: p.x, y: p.y + d })
 
 function achillesMid({ kp, side }: EstimatorInput): Point | null {

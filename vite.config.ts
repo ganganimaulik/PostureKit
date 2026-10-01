@@ -1,11 +1,15 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+export default defineConfig(({ mode }) => ({
+  // `--mode lan` (npm run dev:lan): https with a self-signed certificate on the local network,
+  // because cameras need a secure context off localhost (docs/SPEC.md §11).
+  plugins: [react(), tailwindcss(), ...(mode === 'lan' ? [basicSsl()] : [])],
+  server: mode === 'lan' ? { host: true } : undefined,
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -61,4 +65,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

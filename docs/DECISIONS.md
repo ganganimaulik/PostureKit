@@ -62,6 +62,12 @@ Short dated entries: what was decided, and why. Newest last.
 - **M7: offline model availability.** A CacheFirst runtime route only stores the model and WASM
   after first use. For "works offline after the first load", warm that cache in the background
   after the first visit (only the SIMD or no-SIMD WASM pair the browser will use).
+- **M4: landmarks outside the photo.** When a limb is cut off, MediaPipe still predicts its
+  keypoints past the edge (visibility near 0) and the landmark keeps that position, so it isn't
+  visible on the overlay. The editor needs a way to bring such points into view.
+- **M7: tune the capture check on clinic photos.** The thresholds below were checked on stock
+  photos only. If the CPU delegate is slow on older iPads, try the GPU delegate in a worker with a
+  background warm-up (see the M3 delegate entry).
 
 ## 2026-10-01 · M1
 
@@ -193,3 +199,66 @@ Short dated entries: what was decided, and why. Newest last.
   role-vs-tag are relaxed for the vendored `components/ui` only.
 - **Blob previews** use a `BlobImage` component that sets `src` imperatively and revokes the URL
   on change or unmount. It is StrictMode-safe and avoids setting state in an effect.
+
+## 2026-10-01 · M3
+
+- **CPU delegate first, GPU as the fallback** (SPEC §7 says GPU first). Measured with the heavy
+  model on the `local-fixtures/` photos (about 1700 × 2560 px), Chromium 153 on an Apple M2 Pro.
+  The GPU delegate takes 6.3 s for the first detection, which compiles its shaders and blocks the
+  main thread, then 13–52 ms per photo. The CPU delegate (XNNPACK) takes 0.22 s for the first
+  photo, then 0.11 s. SPEC §11 asks for under 3 s, and an assessment runs a handful of photos, so
+  the warm-up decides. A warm-up detection at load would move the 6 s freeze to the capture
+  screen, and a worker is more machinery than M3 needs. `npm run test:photos` re-measures.
+- **Without the model** (offline before it was ever downloaded, or detection throws), the photo
+  is still saved, with template landmarks and a "pose model couldn't run" warning. Re-run AI
+  fills them in later.
+- **Post-capture check** (SPEC §6), warnings only, stored with the view (`captureWarnings`; an
+  unindexed optional field, so no schema version):
+  - _People_: `numPoses: 2`, warn on a second person, use the largest. Two people standing one
+    behind the other come back as a single pose, so no warning can fire for them.
+  - _Cut off_: one of nose or ears and one of heels or toes must be visible (≥ 0.5) and inside
+    the frame (skipped for the heel close-up).
+  - _Visibility_: the view's required landmarks' direct keypoints plus their estimators' inputs
+    (near side only for side views) need visibility ≥ 0.5; the message names them.
+  - _Body height_ uses every keypoint, visible or not: feet hidden under a desk still count, and
+    keypoints predicted past an edge show how far the body overflows. It runs from eye level, so
+    it reads 5–10 % of the frame below the top of the head and a patient filling 60–65 % may get
+    the "small" hint. Estimating the head top would need an invented anthropometric constant.
+  - _Side-on_: shoulder x-distance over torso length (mid-shoulders to mid-hips, along the trunk
+    so leaning forward still counts) must be ≤ 0.4. On the fixtures, true profiles measured
+    0.07–0.21, slight turns 0.25–0.38, and a clearly three-quarter seated photo 0.48.
+  - _Wrong view_: the near side comes from mean visibility (margin 0.2); a side view whose near
+    side isn't the expected one asks "Is this the correct view?".
+- **Fake estimator** (e2e, unit tests): hand-made normalised keypoints for every view except the
+  heel close-up, which returns nobody, like most real heel photos (SPEC §7).
+- **Routes.** `/assessments/new?patientId=` holds the setup form; the draft is created on
+  "Continue to capture", so an abandoned form leaves nothing behind. `/assessments/:id` redirects
+  to `capture`; steps are `setup`, `capture`, `analyse`, then placeholders for `review` (M5) and
+  `report` (M6). The setup step edits the details and can delete the draft. The protocol locks
+  once any view has a row (photo or exclusion).
+- **Exclude** needs a reason in the dialog (two quick picks; the repository still turns a blank
+  one into "Excluded"). The photo is kept, and "Include again" restores the view.
+- **Several photos at once** ("Add several photos"): views are guessed from file names (view ids
+  and words such as front, back, left, right, heel, sit), confirmed per file, then processed one
+  at a time so the model loads once.
+- **Images.** `createImageBitmap(file, { imageOrientation: 'from-image' })`, falling back to an
+  `<img>` decode (which applies EXIF too); longest side ≤ 2560 px; JPEG at 0.9. HEIC is rejected
+  with a message (by type or extension). The file inputs accept only JPEG, PNG and WebP, so iOS
+  converts HEIC to JPEG when a photo is picked.
+- **Camera.** Rear camera by default at an ideal 2560 × 1440, a camera picker once there are
+  several (labels appear after permission), rotate 90° for the preview and the captured frame,
+  3 s timer. "Take photo" waits for the first video frame. The tilt indicator shows only when the
+  rear (`environment`) camera is in use; iOS gets a "Show level" button for the permission
+  prompt. Opening the camera clears toasts, which would cover the shutter on tablets and phones.
+- **`npm run dev:lan`** serves https with a self-signed certificate on the local network
+  (`@vitejs/plugin-basic-ssl`), because `getUserMedia` needs a secure context off localhost.
+- **Analyse step** (read-only until M4): one tab per photo with its "to review" count, the
+  overlay with the SPEC §9 colours plus a shape per state (AI circle, estimated diamond, confirmed
+  ring), a landmark table, and Re-run AI, which replaces unconfirmed landmarks only (SPEC §7).
+- **Measuring.** Each detection records a `pose-detect <view>` performance measure.
+  `npm run test:photos` (local only, never in CI: the photos are git-ignored) runs real MediaPipe
+  on `local-fixtures/` with the real GPU available (`channel: 'chromium'`), and writes a summary
+  table and overlay screenshots to `test-results/photos/`.
+- **E2E** covers upload, bulk upload, the heel template, exclude and include, the analyse overlay,
+  Re-run AI, resume after reload, EXIF orientation (a spliced APP1 segment), HEIC rejection,
+  Chromium's fake camera, and the overlay staying on a landscape photo.
