@@ -5,6 +5,19 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { RawPose } from '@/core'
 import { MODEL_PATH, WASM_BASE } from './assets'
+import {
+  browserStorage,
+  chooseDelegate,
+  emptyProfile,
+  loadProfile,
+  recordDetection,
+  recordFailure,
+  saveProfile,
+  type Delegate,
+  type DelegateProfile,
+  type DelegateState,
+  type ProfileStorage,
+} from './delegates'
 import { toRawPoses } from './poses'
 import type { LoadProgress, PoseEstimator, PoseSource } from './types'
 
@@ -36,19 +49,39 @@ async function fetchModel(onProgress?: (progress: LoadProgress) => void): Promis
   return bytes
 }
 
-/**
- * Delegates in the order tried. CPU comes first, unlike docs/SPEC.md §7: for single photos the
- * GPU delegate compiles its shaders during the first detection (6.3 s on an Apple M2 Pro), while
- * XNNPACK on the CPU takes 0.2 s for the first photo and 0.1 s after that (docs/DECISIONS.md).
- */
-const DELEGATES = ['CPU', 'GPU'] as const
+export interface MediaPipeOptions {
+  /** Where measured delegate times are kept (localStorage by default). */
+  storage?: ProfileStorage | null
+  now?: () => number
+}
+
+/** The measured times belong to this model, runtime and browser. */
+const environment = (): string =>
+  `${MEDIAPIPE_MODEL} ${WASM_BASE} ${globalThis.navigator?.userAgent ?? ''}`
 
 export class MediaPipePoseEstimator implements PoseEstimator {
   readonly model = MEDIAPIPE_MODEL
-  /** The delegate in use once loaded. */
-  delegate: (typeof DELEGATES)[number] | null = null
+  /** The delegate running now: chosen per device by measuring (./delegates.ts). */
+  delegate: Delegate | null = null
   private landmarker: PoseLandmarker | null = null
   private loading: Promise<void> | null = null
+  private create: ((delegate: Delegate) => Promise<PoseLandmarker>) | null = null
+  private profile: DelegateProfile = emptyProfile('')
+  private warm = false
+  /** Warm-up time spent on photos without a person, added to the first timed detection. */
+  private coldMs = 0
+  private done = 0
+  private readonly storage: ProfileStorage | null
+  private readonly now: () => number
+
+  get backend(): Delegate | null {
+    return this.delegate
+  }
+
+  constructor(options: MediaPipeOptions = {}) {
+    this.storage = options.storage === undefined ? browserStorage() : options.storage
+    this.now = options.now ?? (() => performance.now())
+  }
 
   load(onProgress?: (progress: LoadProgress) => void): Promise<void> {
     this.loading ??= this.start(onProgress).catch((error: unknown) => {
@@ -65,34 +98,88 @@ export class MediaPipePoseEstimator implements PoseEstimator {
     ])
     onProgress?.({ stage: 'runtime' })
     const vision = await FilesetResolver.forVisionTasks(WASM_BASE)
-    let failure: unknown
-    for (const delegate of DELEGATES) {
-      try {
-        this.landmarker = await PoseLandmarker.createFromOptions(vision, {
-          // A fresh copy for each attempt: a failed one may have consumed the buffer.
-          baseOptions: { modelAssetBuffer: model.slice(), delegate },
-          runningMode: 'IMAGE',
-          numPoses: 2,
-        })
-        this.delegate = delegate
-        return
-      } catch (error) {
-        failure = error
-      }
+    this.create = (delegate) =>
+      PoseLandmarker.createFromOptions(vision, {
+        // A fresh copy each time: a failed start may have consumed the buffer.
+        baseOptions: { modelAssetBuffer: model.slice(), delegate },
+        runningMode: 'IMAGE',
+        numPoses: 2,
+      })
+    this.profile = loadProfile(environment(), this.storage)
+    await this.use(chooseDelegate(this.profile, this.state()))
+  }
+
+  private state(): DelegateState {
+    return { running: this.delegate, warm: this.warm, done: this.done }
+  }
+
+  private remember(profile: DelegateProfile): void {
+    this.profile = profile
+    saveProfile(profile, this.storage)
+  }
+
+  /** Starts `delegate`. One that fails is recorded, so the device stops trying it. */
+  private async use(delegate: Delegate): Promise<void> {
+    if (!this.create) throw new Error('Pose model not loaded.')
+    try {
+      const next = await this.create(delegate)
+      this.landmarker?.close()
+      this.landmarker = next
+      this.delegate = delegate
+      this.warm = false
+      this.coldMs = 0
+    } catch (error) {
+      this.remember(recordFailure(this.profile, delegate))
+      const other = chooseDelegate(this.profile, this.state())
+      if (other === delegate || this.profile.times[other].failed) throw error
+      if (other !== this.delegate || !this.landmarker) await this.use(other)
     }
-    throw failure
   }
 
   async detectImage(src: PoseSource): Promise<RawPose[]> {
     await this.load()
-    if (!this.landmarker) throw new Error('Pose model not loaded.')
-    return toRawPoses(this.landmarker.detect(src).landmarks, src, this.model)
+    // Two attempts: a delegate that starts fine can still fail on first use (some GPUs).
+    for (let attempt = 0; ; attempt++) {
+      const wanted = chooseDelegate(this.profile, this.state())
+      if (wanted !== this.delegate || !this.landmarker) await this.use(wanted)
+      const { landmarker, delegate } = this
+      if (!landmarker || !delegate) throw new Error('Pose model not loaded.')
+      const started = this.now()
+      let landmarks
+      try {
+        landmarks = landmarker.detect(src).landmarks
+      } catch (error) {
+        this.remember(recordFailure(this.profile, delegate))
+        if (attempt > 0 || this.profile.times.CPU.failed === this.profile.times.GPU.failed) {
+          throw error
+        }
+        continue
+      }
+      const ms = this.now() - started
+      const poses = toRawPoses(landmarks, src, this.model)
+      // Only detections that found a person are timed: without one the landmark model never
+      // runs. A cold delegate's warm-up on such a photo still counts toward its first time.
+      if (poses.length > 0) {
+        const first = !this.warm
+        this.remember(recordDetection(this.profile, delegate, first ? this.coldMs + ms : ms, first))
+        this.warm = true
+        this.coldMs = 0
+        this.done += 1
+      } else if (!this.warm) {
+        this.coldMs += ms
+      }
+      return poses
+    }
   }
 
   dispose(): void {
     this.landmarker?.close()
     this.landmarker = null
     this.loading = null
+    this.create = null
     this.delegate = null
+    this.warm = false
+    this.coldMs = 0
+    this.done = 0
   }
 }

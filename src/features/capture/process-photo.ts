@@ -44,6 +44,7 @@ export async function processPhoto(options: {
   let poseModel = 'none'
   let detectStart = 0
   let detectMs = 0
+  let backend: string | null | undefined
   let aiFailed = false
   try {
     onStage?.('loading-model')
@@ -52,13 +53,18 @@ export async function processPhoto(options: {
     detectStart = performance.now()
     poses = await estimator.detectImage(photo.canvas, { view })
     detectMs = performance.now() - detectStart
+    backend = estimator.backend
     poseModel = estimator.model
   } catch {
     aiFailed = true
   }
   if (!aiFailed) {
     // Shows in DevTools' performance panel; the local photo run (npm run test:photos) reads it.
-    performance.measure(`pose-detect ${view}`, { start: detectStart, duration: detectMs })
+    performance.measure(`pose-detect ${view}`, {
+      start: detectStart,
+      duration: detectMs,
+      detail: { backend },
+    })
   }
   const result = postprocessPose(view, poses, photo)
   const warnings = aiFailed ? [NO_AI_WARNING] : checkCapture(view, result, photo)

@@ -202,7 +202,8 @@ Short dated entries: what was decided, and why. Newest last.
 
 ## 2026-10-01 · M3
 
-- **CPU delegate first, GPU as the fallback** (SPEC §7 says GPU first). Measured with the heavy
+- **CPU delegate first, GPU as the fallback** (SPEC §7 says GPU first; superseded by the M3
+  follow-up below: the delegate is now measured on each device). Measured with the heavy
   model on the `local-fixtures/` photos (about 1700 × 2560 px), Chromium 153 on an Apple M2 Pro.
   The GPU delegate takes 6.3 s for the first detection, which compiles its shaders and blocks the
   main thread, then 13–52 ms per photo. The CPU delegate (XNNPACK) takes 0.22 s for the first
@@ -262,3 +263,26 @@ Short dated entries: what was decided, and why. Newest last.
 - **E2E** covers upload, bulk upload, the heel template, exclude and include, the analyse overlay,
   Re-run AI, resume after reload, EXIF orientation (a spliced APP1 segment), HEIC rejection,
   Chromium's fake camera, and the overlay staying on a landscape photo.
+
+## 2026-10-01 · M3 follow-up: delegate measured on each device (user decision)
+
+- **The user asked for the delegate to be measured on each device and chosen automatically.**
+  `src/pose/delegates.ts` keeps, per device, a running average (weight 0.3) of each delegate's
+  first detection after it starts (the GPU compiles its shaders then) and of later detections.
+  CPU is measured first because it starts quickly. GPU is tried from the session's second
+  photo, so a session's first photo is never the slow one. Once both are measured, the delegate
+  with the shorter expected wait for the session's remaining photos wins, out of the five in the
+  largest protocol: a warm delegate costs its later time per photo, a cold one its first time
+  and then later times. So a warmed-up GPU finishes a session even when the CPU will start the
+  next one.
+- Only detections that found a person are timed (without one the landmark model never runs);
+  warm-up spent on such a photo is added to the delegate's first timed detection.
+- A delegate that fails to start, or fails on first use, is recorded and not tried again; the
+  photo is retried on the other one.
+- Times live in localStorage (`posturekit.pose-delegates`), not IndexedDB: they describe this
+  device, so they must not travel in backups. They reset when the model, the MediaPipe runtime
+  or the browser (user agent) changes.
+- Measured on the M2 Pro (`npm run test:photos`): the GPU's first detection took 6.3 s the
+  first time; once macOS had cached the compiled Metal shaders it took about 0.5 s, then
+  40 ms per photo, against 110 ms on the CPU. So this Mac now picks the GPU after its first
+  session. The photo run shows which delegate ran each photo.

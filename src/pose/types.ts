@@ -15,6 +15,8 @@ export type PoseSource = ImageBitmap | HTMLCanvasElement
 export interface PoseEstimator {
   /** Recorded on each view as `poseModel`. */
   readonly model: string
+  /** Diagnostics: what ran the last detection (MediaPipe's CPU or GPU delegate). */
+  readonly backend?: string | null
   load(onProgress?: (progress: LoadProgress) => void): Promise<void>
   /** Largest person first. */
   detectImage(src: PoseSource, opts: { view: ViewId }): Promise<RawPose[]>

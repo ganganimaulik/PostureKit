@@ -122,8 +122,8 @@ local-fixtures/   the user's real test photos (git-ignored)
 - MediaPipe coordinates are normalised; image y points down; MediaPipe "left" is the subject's
   left, which is on the image's right in a front view.
 - MediaPipe joins `${WASM_BASE}/vision_wasm_internal.js` (no trailing slash) and picks the SIMD or
-  no-SIMD build at runtime. We load the CPU delegate first: GPU compiles its shaders during the
-  first detection (about 6 s, blocking the main thread). GPU is the fallback (DECISIONS M3).
+  no-SIMD build at runtime. The delegate is measured per device (`src/pose/delegates.ts`): the
+  GPU compiles shaders on its first detection (6 s cold on an M2 Pro, 0.5 s once cached).
 - Playwright's default headless shell renders WebGL in software (SwiftShader); `channel:
 'chromium'` uses the real GPU. Chromium fakes a camera with `--use-fake-device-for-media-stream`.
 - An absolutely positioned SVG over an image needs a box sized by the image: grid and flex

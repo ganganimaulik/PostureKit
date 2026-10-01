@@ -62,8 +62,8 @@ Initial JS at M2: 203 kB gzipped (budget 300).
 
 ## M3 Capture and AI
 
-- [x] PoseEstimator interface, MediaPipe (heavy, IMAGE mode, lazy, single instance; CPU first,
-      GPU fallback), fake estimator with per-view fixtures
+- [x] PoseEstimator interface, MediaPipe (heavy, IMAGE mode, lazy, single instance; delegate
+      measured per device, see the M3 follow-up in DECISIONS), fake estimator with fixtures
 - [x] Post-processing (L/R sanity, near side, facing, mapping, templates, re-run merge) and the
       post-capture check, with unit tests
 - [x] Image normalisation (EXIF, ≤ 2560 px, JPEG 0.9; HEIC message)
@@ -75,7 +75,7 @@ Initial JS at M2: 203 kB gzipped (budget 300).
       11 photos, AI landmarks on every view except the heel close-up, which uses the template by
       design); e2e with the fake estimator (44 tests across desktop, tablet, phone)
 
-Detection at M3 (M2 Pro, CPU delegate): 0.22 s for the first photo, then 0.11 s. Initial JS:
+Detection at M3 (M2 Pro): CPU 0.22 s for the first photo, then 0.11 s; GPU 40 ms once warm. Initial JS:
 216 kB gzipped (budget 300); MediaPipe loads as a separate 45 kB chunk plus WASM and model.
 
 ## M4 Editor

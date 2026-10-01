@@ -51,6 +51,7 @@ interface Row {
   file: string
   totalMs: number
   detectMs: number | null
+  backend: string | null
   ai: number
   estimated: number
   facing: string
@@ -71,14 +72,15 @@ test.afterAll(async ({ browser }) => {
     existsSync(runFile(run.name)) ? JSON.parse(readFileSync(runFile(run.name), 'utf8')) : [],
   )
   const table = [
-    '| Run | View | File | Detect | Total | AI | Est. | Facing | Warnings |',
-    '| --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |',
+    '| Run | View | File | Delegate | Detect | Total | AI | Est. | Facing | Warnings |',
+    '| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |',
     ...rows.map(
       (r) =>
         `| ${[
           r.run,
           r.view,
           r.file,
+          r.backend ?? '—',
           r.detectMs === null ? '—' : `${Math.round(r.detectMs)} ms`,
           `${Math.round(r.totalMs)} ms`,
           r.ai,
@@ -97,7 +99,9 @@ test.afterAll(async ({ browser }) => {
       `${new Date().toISOString()} · Chromium ${browser.version()}`,
       '',
       'Detect is the pose model alone; Total runs from choosing the file to the saved result, so',
-      'the first photo also includes loading the model.',
+      'the first photo also includes loading the model. Each run starts with a fresh browser',
+      'profile, so it shows the device being measured: the CPU first, then the GPU from the',
+      'third photo, then the faster of the two (src/pose/delegates.ts).',
       '',
       ...table,
       '',
@@ -114,13 +118,25 @@ test.afterAll(async ({ browser }) => {
   }
 })
 
-async function detectTimes(page: Page): Promise<Record<string, number>> {
+interface Detection {
+  ms: number
+  backend: string | null
+}
+
+/** The `pose-detect <view>` measures recorded by the capture pipeline. */
+async function detections(page: Page): Promise<Record<string, Detection>> {
   return page.evaluate(() =>
     Object.fromEntries(
       performance
         .getEntriesByType('measure')
         .filter((entry) => entry.name.startsWith('pose-detect '))
-        .map((entry) => [entry.name.slice('pose-detect '.length), entry.duration]),
+        .map((entry) => {
+          const detail = (entry as PerformanceMeasure).detail as { backend?: string } | null
+          return [
+            entry.name.slice('pose-detect '.length),
+            { ms: entry.duration, backend: detail?.backend ?? null },
+          ]
+        }),
     ),
   )
 }
@@ -151,12 +167,14 @@ for (const run of RUNS) {
         .or(card.getByRole('list', { name: 'Photo check warnings' }))
       await expect(done).toBeVisible({ timeout: 180_000 })
       const warnings = await card.getByRole('listitem').allInnerTexts()
+      const detection = (await detections(page))[view]
       rows.push({
         run: run.name,
         view,
         file,
         totalMs: Date.now() - started,
-        detectMs: (await detectTimes(page))[view] ?? null,
+        detectMs: detection?.ms ?? null,
+        backend: detection?.backend ?? null,
         ai: 0,
         estimated: 0,
         facing: '',
