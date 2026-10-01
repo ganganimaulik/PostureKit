@@ -6,7 +6,9 @@
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
     // Vitest's expect(value, message) takes a message; helpers named expect* assert.
     "vitest/valid-expect": ["warn", { "maxArgs": 2 }],
-    "vitest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expect*"] }]
+    "vitest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expect*"] }],
+    // The landmark editor's canvas is a focusable role="application" with its own keys.
+    "jsx-a11y/no-noninteractive-tabindex": ["warn", { "roles": ["tabpanel", "application"] }]
   },
   "ignorePatterns": [
     "dist",

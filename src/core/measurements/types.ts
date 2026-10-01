@@ -47,6 +47,30 @@ export interface MeasurementSource<R extends string> {
   landmarks: Readonly<Record<R, string>>
 }
 
+/** A point in a measurement drawing: a landmark role, or the midpoint of two roles. */
+export type OverlayPoint<R extends string> = R | readonly [R, R]
+
+/**
+ * How the editor and reports draw a measurement (docs/SPEC.md §9, §10): the measured segments,
+ * what they are measured against, and the angle. Points are the measurement's landmark roles;
+ * `measurementShapes` (overlay.ts) works the shapes out in the level frame.
+ */
+export type MeasurementOverlay<R extends string> =
+  /** The segment from → to, measured against the horizontal through `from`. */
+  | { kind: 'fromHorizontal'; from: OverlayPoint<R>; to: OverlayPoint<R> }
+  /** The segment from → to, measured against the vertical through `from`. */
+  | { kind: 'fromVertical'; from: OverlayPoint<R>; to: OverlayPoint<R> }
+  /** Two arms from a vertex and the angle between them (elbow, knee, hip). */
+  | { kind: 'joint'; a: R; vertex: R; c: R }
+  /** a → vertex → c, measured as the bend away from a straight line at the vertex. */
+  | { kind: 'bend'; a: R; vertex: R; c: R }
+  /** The angle between two lines; the first is redrawn through the start of the second. */
+  | { kind: 'lines'; first: readonly [R, R]; second: readonly [R, R] }
+  /** The horizontal offset of `point` from the plumb line through `base`. */
+  | { kind: 'plumb'; point: OverlayPoint<R>; base: OverlayPoint<R> }
+  /** The distance between two points. */
+  | { kind: 'distance'; a: R; b: R }
+
 export interface SecondaryValue {
   value: number
   unit: Unit
@@ -71,6 +95,8 @@ export interface MeasurementDefinition<R extends string = string> {
   /** One-line definition for the report appendix. */
   definition: string
   source(side: Side | null): MeasurementSource<R>
+  /** How it is drawn on the photo. Roles are inferred from `source`, not from this. */
+  overlay: MeasurementOverlay<NoInfer<R>>
   /** Level-frame points by role. Returns NaN or null when the geometry is degenerate. */
   compute(points: Readonly<Record<R, Point>>, ctx: ComputeContext): number | null
   /** Extra value shown alongside, e.g. shoulder height difference in cm when calibrated. */

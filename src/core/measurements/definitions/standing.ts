@@ -53,6 +53,7 @@ function levelMeasurement(opts: {
       view: opts.view,
       landmarks: { r: `${opts.base}_R`, l: `${opts.base}_L` },
     }),
+    overlay: { kind: 'fromHorizontal', from: 'r', to: 'l' },
     compute: (p) => levelDiff(p.r, p.l),
     // "also height difference in cm if calibrated"; positive = left higher, like the angle.
     secondary: opts.withHeightCm
@@ -89,6 +90,7 @@ function frontBackPlumb(opts: {
       view: opts.view,
       landmarks: { a, b, footR: `${foot}_R`, footL: `${foot}_L` },
     }),
+    overlay: { kind: 'plumb', point: ['a', 'b'], base: ['footR', 'footL'] },
     compute: (p, ctx) => {
       const plumbX = midpoint(p.footR, p.footL).x + ctx.plumbOffsetPx
       return toCm(midpoint(p.a, p.b).x - plumbX, ctx)
@@ -118,6 +120,7 @@ function sagittalPlumb(opts: {
     observation: { kind: 'value', subject: opts.label },
     definition: opts.definition,
     source: (side) => ({ view: lateralView(side), landmarks: { point: opts.landmark, lm: 'LM' } }),
+    overlay: { kind: 'plumb', point: 'point', base: 'lm' },
     compute: (p, ctx: ComputeContext) => {
       const plumbX = p.lm.x + ctx.plumbOffsetPx
       return toCm((p.point.x - plumbX) * ctx.anteriorSign, ctx)
@@ -154,6 +157,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     definition:
       'Angle between the horizontal and the line from C7 to the tragus. Below 48–50° is defined as forward head posture.',
     source: (side) => ({ view: lateralView(side), landmarks: { c7: 'C7', tragus: 'TRAGUS' } }),
+    overlay: { kind: 'fromHorizontal', from: 'c7', to: 'tragus' },
     compute: (p, ctx) => atan2Deg(p.tragus.y - p.c7.y, (p.tragus.x - p.c7.x) * ctx.anteriorSign),
   }),
   sagittalPlumb({
@@ -217,6 +221,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     definition:
       'Angle between the horizontal and the line from C7 to the humeral head; smaller values mean more protracted shoulders.',
     source: (side) => ({ view: lateralView(side), landmarks: { c7: 'C7', hh: 'HH' } }),
+    overlay: { kind: 'fromHorizontal', from: 'c7', to: 'hh' },
     compute: (p, ctx) => atan2Deg(p.c7.y - p.hh.y, (p.hh.x - p.c7.x) * ctx.anteriorSign),
   }),
   sagittalPlumb({
@@ -264,6 +269,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: 'anterior',
       landmarks: { asisR: 'ASIS_R', asisL: 'ASIS_L', acrR: 'ACR_R', acrL: 'ACR_L' },
     }),
+    overlay: { kind: 'fromVertical', from: ['asisR', 'asisL'], to: ['acrR', 'acrL'] },
     compute: (p) => angleFromVertical(midpoint(p.asisR, p.asisL), midpoint(p.acrR, p.acrL)),
   }),
   defineMeasurement({
@@ -282,6 +288,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: 'posterior',
       landmarks: { c7: 'C7', psisR: 'PSIS_R', psisL: 'PSIS_L' },
     }),
+    overlay: { kind: 'fromVertical', from: ['psisR', 'psisL'], to: 'c7' },
     compute: (p) => angleFromVertical(midpoint(p.psisR, p.psisL), p.c7),
   }),
 
@@ -318,6 +325,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Pelvic tilt' },
     definition: 'Angle from horizontal of the line from ASIS to PSIS (side view).',
     source: (side) => ({ view: lateralView(side), landmarks: { asis: 'ASIS_S', psis: 'PSIS_S' } }),
+    overlay: { kind: 'fromHorizontal', from: 'asis', to: 'psis' },
     compute: (p) => atan2Deg(p.psis.y - p.asis.y, Math.abs(p.asis.x - p.psis.x)),
   }),
   sagittalPlumb({
@@ -365,6 +373,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: 'anterior',
       landmarks: { asis: sided('ASIS', side), pat: sided('PAT', side), tt: sided('TT', side) },
     }),
+    overlay: { kind: 'bend', a: 'asis', vertex: 'pat', c: 'tt' },
     compute: (p) => Math.abs(signedAngle(sub(p.pat, p.asis), sub(p.tt, p.pat))),
   }),
   defineMeasurement({
@@ -382,6 +391,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     definition:
       'Deviation of the knee from the straight line between the greater trochanter and the lateral malleolus.',
     source: (side) => ({ view: lateralView(side), landmarks: { gt: 'GT', lfe: 'LFE', lm: 'LM' } }),
+    overlay: { kind: 'bend', a: 'gt', vertex: 'lfe', c: 'lm' },
     compute: (p, ctx) => {
       const magnitude = 180 - interior(p.gt, p.lfe, p.lm)
       const legHeight = p.lm.y - p.gt.y
@@ -419,6 +429,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: 'posterior_feet',
       landmarks: { ins: sided('ACH_INS', side), heel: sided('HEEL', side) },
     }),
+    overlay: { kind: 'fromVertical', from: 'ins', to: 'heel' },
     compute: (p, ctx) => heelAngle(signedAngle(DOWN, sub(p.heel, p.ins)), ctx),
   }),
   defineMeasurement({
@@ -444,6 +455,7 @@ export const STANDING_MEASUREMENTS: readonly MeasurementDefinition[] = [
         heel: sided('HEEL', side),
       },
     }),
+    overlay: { kind: 'lines', first: ['calf', 'mid'], second: ['ins', 'heel'] },
     compute: (p, ctx) => heelAngle(signedAngle(sub(p.mid, p.calf), sub(p.heel, p.ins)), ctx),
   }),
 ]

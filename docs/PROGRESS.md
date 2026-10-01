@@ -80,12 +80,19 @@ Detection at M3 (M2 Pro): CPU 0.22 s for the first photo, then 0.11 s; GPU 40 ms
 
 ## M4 Editor
 
-- [ ] Konva stage (image, overlay, points layers), zoom/pan, constant-size points, loupe
-- [ ] Drag, keyboard (Tab, arrows, Enter, Delete), confirm rules, guided placement
-- [ ] Overlays (grid, plumb line, segments and arcs, level references); scale, vertical reference,
-      flip facing tools
-- [ ] Live measurements panel; undo/redo (50 steps); 1 s autosave with indicator
-- [ ] Editor-store tests; manual checklist on desktop and iPad
+- [x] Konva stage (image, overlay, points layers), zoom/pan (wheel, pinch, buttons, fit, drag,
+      space + drag), constant-size points with 44 px targets, 3× loupe
+- [x] Drag, keyboard (Tab, arrows, Enter, Delete), confirm rules, guided placement
+- [x] Overlays (grid, draggable plumb line, segments and arcs with value labels, level
+      references); scale (two points, patient height), vertical reference, flip facing tools
+- [x] Live measurements panel (side panel; bottom sheet on portrait tablets); undo/redo
+      (50 steps); 1 s autosave with indicator; read-only on phones
+- [x] Editor-store tests (undo/redo, confirm rules) and drawing tests; e2e for keyboard editing,
+      dragging, tools, guided placement, optional landmarks and the phone view
+- [ ] Manual checklist on desktop and iPad (the user)
+
+Drag at M4: 60 fps on a 1707 × 2560 photo (M2 Pro). Initial JS: 220 kB gzipped; the editor
+loads with the analyse step (126 kB gzipped).
 
 ## M5 Review and history
 

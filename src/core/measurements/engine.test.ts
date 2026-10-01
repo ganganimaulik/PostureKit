@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getLandmarkDefinition, getView, PROTOCOLS } from '../protocols/views'
+import { getLandmarkDefinition, getView, PROTOCOLS, VIEWS } from '../protocols/views'
 import { viewInput } from '../test-helpers'
 import type { Protocol } from '../types'
 import { sided, toCm } from './definitions/shared'
@@ -13,6 +13,7 @@ import {
   REGIONS,
   resultKey,
   resultKeys,
+  viewMeasurements,
 } from './registry'
 
 const PROTOCOL_IDS: Protocol[] = ['standing', 'sitting']
@@ -49,6 +50,30 @@ describe('registry', () => {
       pat: 'PAT_L',
       tt: 'TT_L',
     })
+  })
+
+  it('lists the measurements each view produces', () => {
+    const keys = (view: Parameters<typeof viewMeasurements>[0]) =>
+      viewMeasurements(view).map(({ def, side }) => resultKey(def.id, side))
+    expect(keys('lateral_left')).toEqual([
+      'cva_l',
+      'plumb_sag_tragus_l',
+      'shoulder_angle_l',
+      'plumb_sag_hh_l',
+      'pelvic_tilt_l',
+      'plumb_sag_gt_l',
+      'knee_sagittal_l',
+      'plumb_sag_lfe_l',
+    ])
+    expect(keys('posterior_feet')).toEqual([
+      'calcaneal_vertical_r',
+      'calcaneal_vertical_l',
+      'rearfoot_r',
+      'rearfoot_l',
+    ])
+    // Every result key belongs to exactly one view.
+    const all = Object.keys(VIEWS).flatMap((view) => keys(view as keyof typeof VIEWS))
+    expect(all.sort()).toEqual(MEASUREMENTS.flatMap(resultKeys).sort())
   })
 
   it('is ordered head to foot within each protocol', () => {

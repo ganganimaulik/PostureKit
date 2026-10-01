@@ -21,7 +21,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
   },
   webServer: {
-    command: `npx vite build --outDir dist-photos && npx vite preview --outDir dist-photos --port ${PORT} --strictPort`,
+    // Mode `photos`: a production build with real MediaPipe that also exposes Konva for tests.
+    command: `npx vite build --mode photos --outDir dist-photos && npx vite preview --outDir dist-photos --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,

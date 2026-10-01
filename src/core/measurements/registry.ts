@@ -1,4 +1,4 @@
-import type { Protocol, Side } from '../types'
+import type { Protocol, Side, ViewId } from '../types'
 import { SITTING_MEASUREMENTS } from './definitions/sitting'
 import { STANDING_MEASUREMENTS } from './definitions/standing'
 import type { MeasurementDefinition, RegionId } from './types'
@@ -45,3 +45,14 @@ export const resultKey = (id: string, side: Side | null): string =>
 
 export const resultKeys = (def: MeasurementDefinition): string[] =>
   (def.sides ?? [null]).map((side) => resultKey(def.id, side))
+
+/** The measurements (and sides) that one view's landmarks produce, head to foot. */
+export function viewMeasurements(
+  view: ViewId,
+): { def: MeasurementDefinition; side: Side | null }[] {
+  return MEASUREMENTS.flatMap((def) =>
+    (def.sides ?? [null])
+      .filter((side) => def.source(side).view === view)
+      .map((side) => ({ def, side })),
+  )
+}

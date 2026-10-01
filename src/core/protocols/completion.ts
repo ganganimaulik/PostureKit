@@ -2,7 +2,7 @@
 // is confirmed; finalizing needs every included view complete.
 
 import type { Landmark, Protocol, ViewId } from '../types'
-import { getView, PROTOCOLS } from './views'
+import { getView, PROTOCOLS, type LandmarkDefinition } from './views'
 
 export interface ViewReview {
   complete: boolean
@@ -50,4 +50,17 @@ export function finalizeBlockers(
     if (!complete) blockers.push({ view: id, reason: 'unconfirmed', landmarks: toReview })
   }
   return blockers
+}
+
+/**
+ * Guided placement (docs/SPEC.md §9): the required landmarks that are estimated and not yet
+ * confirmed, or not placed, in the view's head-to-foot order.
+ */
+export function guidedSteps(view: ViewId, landmarks: readonly Landmark[]): LandmarkDefinition[] {
+  const byId = new Map(landmarks.map((l) => [l.id, l]))
+  return getView(view).landmarks.filter((def) => {
+    if (!def.required) return false
+    const landmark = byId.get(def.id)
+    return !landmark || (landmark.source === 'estimated' && !landmark.confirmed)
+  })
 }

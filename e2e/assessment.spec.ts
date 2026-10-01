@@ -72,28 +72,26 @@ test('capture photos, then inspect the AI landmarks', async ({ page }) => {
   const tabs = page.getByRole('tablist', { name: 'Views' })
   await expect(tabs.getByRole('tab')).toHaveCount(5)
   await expect(tabs.getByRole('tab', { name: /Front/ })).toContainText('12 to review')
-  const overlay = page.getByTestId('landmark-overlay')
-  await expect(overlay.locator('[data-landmark]')).toHaveCount(12)
-  await expect(overlay.locator('[data-kind="ai"]')).toHaveCount(8)
-  await expect(overlay.locator('[data-kind="estimated"]')).toHaveCount(4)
+  const landmarks = page.getByRole('list', { name: 'Landmarks' }).getByRole('listitem')
+  const showLandmarks = () => page.getByRole('tab', { name: 'Landmarks' }).click()
+  await showLandmarks()
+  await expect(landmarks).toHaveCount(12)
+  await expect(landmarks.filter({ hasText: 'AI 95 %' })).toHaveCount(8)
+  await expect(landmarks.filter({ hasText: 'Estimated' })).toHaveCount(4)
 
   await tabs.getByRole('tab', { name: /Right side/ }).click()
-  await expect(overlay.locator('[data-landmark]')).toHaveCount(6)
-  await expect(page.getByText('Patient faces image-right.')).toBeVisible()
-  await tabs.getByRole('tab', { name: /Left side/ }).click()
-  await expect(page.getByText('Patient faces image-left.')).toBeVisible()
+  await showLandmarks()
+  await expect(landmarks.filter({ hasNotText: 'Not placed' })).toHaveCount(6)
   await tabs.getByRole('tab', { name: /Heels/ }).click()
-  await expect(overlay.locator('[data-kind="estimated"]')).toHaveCount(8)
-
-  // Re-run AI keeps working on the stored photo.
-  await tabs.getByRole('tab', { name: /Front/ }).click()
-  await page.getByRole('button', { name: 'Re-run AI' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Re-run AI' }).click()
-  await expect(page.getByText('Unconfirmed landmarks updated.')).toBeVisible()
+  await showLandmarks()
+  await expect(landmarks.filter({ hasText: 'Estimated · to review' })).toHaveCount(8)
 
   // Everything persists: reload and find the draft on the patient's page.
+  await tabs.getByRole('tab', { name: /Front/ }).click()
+  await expect(page).toHaveURL(/view=anterior/)
   await page.reload()
-  await expect(overlay.locator('[data-landmark]')).toHaveCount(12)
+  await showLandmarks()
+  await expect(landmarks).toHaveCount(12)
   await page.goto('/patients')
   await page.getByRole('link', { name: 'Asha Rao' }).click()
   await page.getByRole('link', { name: /Standing/ }).click()
@@ -106,23 +104,12 @@ test('applies EXIF orientation before storing the photo', async ({ page }) => {
   // A 400 × 300 JPEG tagged "rotate 90° clockwise" is really a 300 × 400 portrait photo.
   const rotated = withExifOrientation(await makeJpeg(page, 400, 300), 6)
   await upload(page, 'anterior', { name: 'rotated.jpg', buffer: rotated })
-  await expect(card(page, 'anterior').getByText('Photo added')).toBeVisible()
-  await page.getByRole('link', { name: 'Continue to analyse' }).click()
-  await expect(page.getByTestId('landmark-overlay')).toHaveAttribute('viewBox', '0 0 300 400')
-})
-
-test('the landmark overlay lines up with a landscape photo', async ({ page }) => {
-  await startAssessment(page)
-  await upload(page, 'anterior', { name: 'wide.jpg', buffer: await makeJpeg(page, 1200, 800) })
-  await expect(card(page, 'anterior').getByText('Photo added')).toBeVisible()
-  await page.getByRole('link', { name: 'Continue to analyse' }).click()
-  const photo = page.getByRole('img', { name: 'Front photo with landmarks' })
-  await photo.evaluate((img: HTMLImageElement) => img.decode())
-  const image = await photo.boundingBox()
-  const overlay = await page.getByTestId('landmark-overlay').boundingBox()
-  for (const key of ['x', 'y', 'width', 'height'] as const) {
-    expect(overlay?.[key], key).toBeCloseTo(image?.[key] ?? Number.NaN, 0)
-  }
+  const thumbnail = card(page, 'anterior').getByRole('img', { name: 'Front photo' })
+  await expect
+    .poll(() =>
+      thumbnail.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]),
+    )
+    .toEqual([300, 400])
 })
 
 test('rejects HEIC photos with a friendly message', async ({ page }) => {

@@ -286,3 +286,61 @@ Short dated entries: what was decided, and why. Newest last.
   first time; once macOS had cached the compiled Metal shaders it took about 0.5 s, then
   40 ms per photo, against 110 ms on the CPU. So this Mac now picks the GPU after its first
   session. The photo run shows which delegate ran each photo.
+
+## 2026-10-01 · M4
+
+- **Measurement drawings live in core.** Each measurement declares an `overlay` (from the
+  horizontal, from the vertical, joint, bend, two lines, plumb offset, distance) using its own
+  landmark roles. `measurementShapes` works the segments, references and angle arc out in the
+  level frame and returns image px, so M6's annotated report images can reuse them. A property
+  test checks that every angle measurement's arc sweeps exactly the computed value, with and
+  without a roll correction.
+- **Editor store** (zustand, one per view): landmarks and calibration with snapshot undo/redo
+  (50 steps). A drag shows a live position outside the history and commits one step on drop.
+  Arrow-key nudges on one landmark within 1 s are one step. Moves are clamped to the photo. The
+  store is kept while the app is open, so undo history survives switching view tabs; it starts
+  afresh after a retake or when the stored landmarks change elsewhere.
+- **Autosave** writes landmarks and calibration 1 s after the last change, and straight away when
+  the view closes or the page is hidden. "Saving…" covers the wait and the write; a failed write
+  shows "Couldn't save" and a toast, and the next change tries again.
+- **Canvas** (Konva 10, react-konva 19): photo, guides (not listening) and points layers. Sizes
+  are screen px divided by the zoom; 44 px hit circles; live positions update once per
+  animation frame. A drag that a second finger turns into a pinch is cancelled, so the point
+  stays put. Zoom goes from half the fitted size to 8 screen px per image px. The canvas has
+  `touch-action: none` so iPad gestures reach the editor rather than the page.
+- **Loupe:** a 132 px circle at 3× the current zoom, 56 px above the finger (below it near the
+  top edge).
+- **Labels:** value labels are pushed outward along their arc's bisector until clear; landmark
+  names that would collide are hidden, except the selected one's.
+- **Keyboard:** the canvas is a focusable `role="application"`. Tab and Shift+Tab move through the
+  landmarks and then leave the editor, so focus is never trapped. Arrows nudge by 1 px (Shift:
+  10 px); Enter confirms; Delete or Backspace removes optional landmarks; Escape cancels a tool;
+  Space+drag pans; + − 0 zoom; Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z or Ctrl+Y redoes.
+- **Panel beside the canvas when there is room.** SPEC §9 says side panel on desktop and bottom
+  sheet on tablet. Landscape tablets (1024 px and wider) get the side panel too, because a
+  bottom sheet left the photo about 285 px tall. Portrait tablets and phones get a collapsible
+  sheet of up to a third of the area. The editor fills the screen below its top (at least
+  420 px). The panel has Measurements and Landmarks tabs; the landmark list makes every action
+  available without the canvas.
+- **Phones are read-only** (SPEC §5.2: "phone (capture and read-only)"): zoom, pan and the
+  overlays, no editing. Finalized assessments are read-only everywhere (SPEC §4).
+- **Tools:** scale by two points and a distance in cm, or by the patient's height (standing
+  full-body views only, `heightScale` in the view registry; needs the patient's height).
+  Vertical reference: two taps along something vertical. Flip facing (side views). Clear scale
+  and reset roll are in the same menu. Calibration changes are undoable.
+- **Guided placement** steps through the required landmarks that are estimated and unconfirmed,
+  or missing. It zooms to 2.5× the fitted size centred on the landmark (or its template
+  position), shows the name and palpation hint, and a tap places it (manual, confirmed).
+  Skip and Stop are available.
+- **Grid** in the level frame through the image centre: every 10 cm when calibrated, otherwise 5 %
+  of the image height. **Level references** go through the selected landmark, or the image
+  centre. **Plumb line:** anchored by each view's `plumb` landmarks (ankles, heels or the
+  lateral malleolus); dragging it sets `plumbOffsetPx`.
+- **Overlay toggles** are remembered per device (localStorage). Measurements, landmark labels and
+  the plumb line are on by default; the grid and level references are off.
+- **Reference ranges** are read through a new read-only repository so the panel can rate values;
+  editing them arrives in M5.
+- **E2E** finds landmarks on the canvas through `window.__konva`, which only the e2e and photo-run
+  builds expose. The photo run now also times a 120-step drag on a real front photo: 60 fps
+  (median and 95th percentile 16.7 ms) on the M2 Pro.
+- The analyse step uses the editor; M3's read-only SVG overlay was removed.

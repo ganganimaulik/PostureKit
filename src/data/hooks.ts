@@ -4,8 +4,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { assessmentsRepo, imagesRepo, viewsRepo } from './assessments'
 import { patientsRepo } from './patients'
+import { referenceRangesRepo } from './reference-ranges'
 import { settingsRepo } from './settings'
-import type { Assessment, AssessmentView, Patient, Settings } from './types'
+import type { Assessment, AssessmentView, Patient, Settings, StoredReferenceRange } from './types'
 
 /** null until first-run setup has created the settings row. */
 export const useSettings = (): Settings | null | undefined =>
@@ -43,3 +44,7 @@ export const useAssessmentViews = (
 /** The stored photo; null when there is none. */
 export const useImage = (id: string | undefined): Blob | null | undefined =>
   useLiveQuery(async () => (id ? ((await imagesRepo.get(id))?.blob ?? null) : null), [id])
+
+/** The clinic's reference-range overrides (empty until the clinic edits any). */
+export const useReferenceRanges = (): StoredReferenceRange[] | undefined =>
+  useLiveQuery(() => referenceRangesRepo.list(), [])

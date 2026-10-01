@@ -26,9 +26,8 @@ Node 24 (`.nvmrc`), npm 11 · Vite 8.3 (Rolldown) · React 19.3 · TypeScript 6.
 React Router 8.4, data mode · Tailwind 4.3 via `@tailwindcss/vite` · shadcn CLI 4.21 with Base UI
 (`@base-ui/react`, style `base-nova`), lucide-react, sonner, `cn` · `@mediapipe/tasks-vision` 1.0.1 ·
 Vitest 5 + Testing Library + fake-indexeddb · Playwright 1.63 · oxlint 1.86 + Prettier 3.
-Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6 (`@hookform/resolvers`).
-Added in later milestones: zustand, konva + react-konva, @react-pdf/renderer, recharts,
-vite-plugin-pwa.
+Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6 (`@hookform/resolvers`),
+Konva 10 + react-konva 19, zustand 5. Later: @react-pdf/renderer, recharts, vite-plugin-pwa.
 
 ## Commands
 
@@ -58,6 +57,7 @@ src/
   pose/           PoseEstimator, mediapipe/fake, postprocess, capture check (M3); assets.ts GENERATED
   data/           db.ts (Dexie schema, private), repositories, hooks.ts, backup.ts (lazy import)
   features/       one folder per feature: dashboard, patients, assessments, capture, editor, ...
+                  editor/: store.ts (zustand, undo), EditorCanvas (Konva), LandmarkEditor
   components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
   hooks/          shared hooks (use-media-query, use-mobile for the shadcn sidebar)
   lib/            helpers (utils.ts re-exports cn)
@@ -101,6 +101,8 @@ local-fixtures/   the user's real test photos (git-ignored)
   `evaluateResults(results, { sex, overrides })` → `generateObservations(evaluated)`;
   `compareValues` and `bilateralPairs` for compare and the R-vs-L table; `formatValue` and
   `formatRange` for display; `reviewView` and `finalizeBlockers` for view status.
+- Drawing: `measurementShapes(result, input)` (editor now, report images in M6), `viewMeasurements`,
+  `guidedSteps`, `plumbLine`, `levelGrid`. Each measurement declares its `overlay` geometry.
 - Result keys are `${id}` or `${id}_r` / `${id}_l`; ranges key on the base id.
 
 ## Gotchas (SPEC §12, plus what we found)
@@ -130,6 +132,10 @@ local-fixtures/   the user's real test photos (git-ignored)
   stretch items by default (`self-start`), and the SVG then drifts off the photo.
 - Apply EXIF orientation before detection.
 - Konva: scale point radius and stroke width by 1 / stage scale; set `pixelRatio` for crisp exports.
+  react-konva only re-applies props that changed, so after a drop put the node where the store
+  has it. Opacity-0 shapes still get hits (44 px targets). Konva sets no `touch-action`.
+- Base UI menus keep an inert backdrop until closed; tests wait for a menu to close before
+  clicking on. zustand selectors must return stable values: select pieces, combine in `useMemo`.
 - Safari can clear a site's IndexedDB after 7 days without use; web apps added to the Home Screen
   are exempt. Call `navigator.storage.persist()`, tell iPad users to add the app to the Home
   Screen, and nudge backups.

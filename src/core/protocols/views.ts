@@ -51,6 +51,10 @@ export interface ViewDefinition {
   nearSide?: Side
   /** Side views: 1 if the patient faces image-right (docs/SPEC.md §7 view defaults). */
   defaultAnteriorSign?: 1 | -1
+  /** Landmarks whose midpoint anchors the plumb line (docs/SPEC.md §8.2); unset if none. */
+  plumb?: readonly string[]
+  /** The scale tool can use the patient's height (standing full-body views, SPEC §8.0). */
+  heightScale: boolean
   /** Head to foot; the editor's Tab order and guided placement follow it. */
   landmarks: readonly LandmarkDefinition[]
 }
@@ -233,6 +237,8 @@ const SITTING_LANDMARKS: LandmarkDefinition[] = [
 export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   anterior: {
     id: 'anterior',
+    plumb: ['ANK_R', 'ANK_L'],
+    heightScale: true,
     protocol: 'standing',
     kind: 'front',
     label: 'Front',
@@ -243,6 +249,8 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   },
   posterior: {
     id: 'posterior',
+    plumb: ['HEEL_R', 'HEEL_L'],
+    heightScale: true,
     protocol: 'standing',
     kind: 'back',
     label: 'Back',
@@ -254,6 +262,8 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   },
   lateral_right: {
     id: 'lateral_right',
+    plumb: ['LM'],
+    heightScale: true,
     protocol: 'standing',
     kind: 'side',
     label: 'Right side',
@@ -266,6 +276,8 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   },
   lateral_left: {
     id: 'lateral_left',
+    plumb: ['LM'],
+    heightScale: true,
     protocol: 'standing',
     kind: 'side',
     label: 'Left side',
@@ -278,6 +290,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   },
   posterior_feet: {
     id: 'posterior_feet',
+    heightScale: false,
     protocol: 'standing',
     kind: 'feet',
     label: 'Heels (close-up)',
@@ -288,6 +301,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   },
   sit_right: {
     id: 'sit_right',
+    heightScale: false,
     protocol: 'sitting',
     kind: 'side',
     label: 'Right side',
@@ -300,6 +314,7 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   },
   sit_left: {
     id: 'sit_left',
+    heightScale: false,
     protocol: 'sitting',
     kind: 'side',
     label: 'Left side',

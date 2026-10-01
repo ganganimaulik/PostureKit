@@ -34,6 +34,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     definition:
       'Angle between the horizontal and the line from C7 to the tragus. Below 48–50° is defined as forward head posture.',
     source: (side) => ({ view: sittingView(side), landmarks: { c7: 'C7', tragus: 'TRAGUS' } }),
+    overlay: { kind: 'fromHorizontal', from: 'c7', to: 'tragus' },
     compute: (p, ctx) => atan2Deg(p.tragus.y - p.c7.y, (p.tragus.x - p.c7.x) * ctx.anteriorSign),
   }),
 
@@ -49,6 +50,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Viewing angle' },
     definition: 'Angle from horizontal eye level down to the centre of the screen.',
     source: (side) => ({ view: sittingView(side), landmarks: { eye: 'EYE', screen: 'SCR_MID' } }),
+    overlay: { kind: 'fromHorizontal', from: 'eye', to: 'screen' },
     compute: (p) => atan2Deg(p.eye.y - p.screen.y, Math.abs(p.screen.x - p.eye.x)),
   }),
   defineMeasurement({
@@ -62,6 +64,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Screen top angle' },
     definition: 'Angle from horizontal eye level down to the top of the screen; 0 is eye level.',
     source: (side) => ({ view: sittingView(side), landmarks: { eye: 'EYE', screen: 'SCR_TOP' } }),
+    overlay: { kind: 'fromHorizontal', from: 'eye', to: 'screen' },
     compute: (p) => atan2Deg(p.eye.y - p.screen.y, Math.abs(p.screen.x - p.eye.x)),
   }),
   defineMeasurement({
@@ -75,6 +78,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Viewing distance' },
     definition: 'Distance from the eye to the centre of the screen (2D approximation).',
     source: (side) => ({ view: sittingView(side), landmarks: { eye: 'EYE', screen: 'SCR_MID' } }),
+    overlay: { kind: 'distance', a: 'eye', b: 'screen' },
     compute: (p, ctx) => toCm(distance(p.eye, p.screen), ctx),
   }),
 
@@ -92,6 +96,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: sittingView(side),
       landmarks: { acr: 'ACR', elb: 'ELB', wrs: 'WRS' },
     }),
+    overlay: { kind: 'joint', a: 'acr', vertex: 'elb', c: 'wrs' },
     compute: (p) => interior(p.acr, p.elb, p.wrs),
   }),
   defineMeasurement({
@@ -106,6 +111,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Forearm angle' },
     definition: 'Angle of the forearm (elbow to wrist) from horizontal.',
     source: (side) => ({ view: sittingView(side), landmarks: { elb: 'ELB', wrs: 'WRS' } }),
+    overlay: { kind: 'fromHorizontal', from: 'elb', to: 'wrs' },
     compute: (p) => atan2Deg(p.wrs.y - p.elb.y, Math.abs(p.wrs.x - p.elb.x)),
   }),
 
@@ -121,6 +127,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Trunk incline' },
     definition: 'Lean from vertical of the trunk (greater trochanter to acromion).',
     source: (side) => ({ view: sittingView(side), landmarks: { gt: 'GT', acr: 'ACR' } }),
+    overlay: { kind: 'fromVertical', from: 'gt', to: 'acr' },
     compute: (p, ctx) => atan2Deg((p.gt.x - p.acr.x) * ctx.anteriorSign, p.acr.y - p.gt.y),
   }),
 
@@ -139,6 +146,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: sittingView(side),
       landmarks: { acr: 'ACR', gt: 'GT', lfe: 'LFE' },
     }),
+    overlay: { kind: 'joint', a: 'acr', vertex: 'gt', c: 'lfe' },
     compute: (p) => interior(p.acr, p.gt, p.lfe),
   }),
   defineMeasurement({
@@ -153,6 +161,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
     observation: { kind: 'value', subject: 'Thigh angle' },
     definition: 'Angle of the thigh (greater trochanter to knee) from horizontal.',
     source: (side) => ({ view: sittingView(side), landmarks: { gt: 'GT', lfe: 'LFE' } }),
+    overlay: { kind: 'fromHorizontal', from: 'gt', to: 'lfe' },
     compute: (p) => atan2Deg(p.gt.y - p.lfe.y, Math.abs(p.lfe.x - p.gt.x)),
   }),
 
@@ -171,6 +180,7 @@ export const SITTING_MEASUREMENTS: readonly MeasurementDefinition[] = [
       view: sittingView(side),
       landmarks: { gt: 'GT', lfe: 'LFE', lm: 'LM' },
     }),
+    overlay: { kind: 'joint', a: 'gt', vertex: 'lfe', c: 'lm' },
     compute: (p) => interior(p.gt, p.lfe, p.lm),
   }),
 ]

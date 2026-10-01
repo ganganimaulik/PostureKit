@@ -67,6 +67,19 @@ test.skip(!existsSync(FIXTURES), 'local-fixtures/ is missing')
 
 test.beforeAll(() => mkdirSync(OUT, { recursive: true }))
 
+function dragSummary(): string {
+  const file = path.join(OUT, 'drag.json')
+  if (!existsSync(file)) return 'Not measured.'
+  const { frames, medianMs, p95Ms, maxMs } = JSON.parse(readFileSync(file, 'utf8')) as {
+    frames: number
+    medianMs: number
+    p95Ms: number
+    maxMs: number
+  }
+  const fps = (ms: number) => (ms > 0 ? Math.round(1000 / ms) : 0)
+  return `${frames} frames while dragging: median ${medianMs.toFixed(1)} ms (${fps(medianMs)} fps), 95th percentile ${p95Ms.toFixed(1)} ms (${fps(p95Ms)} fps), slowest ${maxMs.toFixed(1)} ms. Target: 50 fps or better.`
+}
+
 test.afterAll(async ({ browser }) => {
   const rows = RUNS.flatMap((run): Row[] =>
     existsSync(runFile(run.name)) ? JSON.parse(readFileSync(runFile(run.name), 'utf8')) : [],
@@ -105,6 +118,10 @@ test.afterAll(async ({ browser }) => {
       '',
       ...table,
       '',
+      '## Dragging a landmark (front photo)',
+      '',
+      dragSummary(),
+      '',
       '## Runtime messages',
       '',
       ...(runtime.length > 0 ? [...new Set(runtime)].map((line) => `- ${line}`) : ['- none']),
@@ -138,6 +155,62 @@ async function detections(page: Page): Promise<Record<string, Detection>> {
           ]
         }),
     ),
+  )
+}
+
+interface KonvaHook {
+  stages: {
+    container(): HTMLElement
+    findOne(selector: string): { getAbsolutePosition(): { x: number; y: number } } | undefined
+  }[]
+}
+
+/**
+ * docs/SPEC.md §9: dragging stays at 50 fps or better on a 2560 px photo. Drags the right
+ * acromion across the front photo and records the frame intervals while it moves.
+ */
+async function measureDrag(page: Page, analyse: string) {
+  await page.goto(`${analyse}?view=anterior`)
+  await expect(page.getByRole('application', { name: /photo with landmarks$/ })).toBeVisible()
+  await page.waitForTimeout(500)
+  const start = await page.evaluate(() => {
+    const stage = (window as unknown as { __konva?: KonvaHook }).__konva?.stages.at(-1)
+    const node = stage?.findOne('#landmark-ACR_R')
+    if (!stage || !node) throw new Error('No ACR_R on the canvas')
+    const box = stage.container().getBoundingClientRect()
+    const p = node.getAbsolutePosition()
+    return { x: box.left + p.x, y: box.top + p.y }
+  })
+  await page.evaluate(() => {
+    const frames: number[] = []
+    ;(window as unknown as { __frames: number[] }).__frames = frames
+    let last = performance.now()
+    const tick = (now: number) => {
+      frames.push(now - last)
+      last = now
+      if (frames.length < 2000) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  const before = await page.evaluate(
+    () => (window as unknown as { __frames: number[] }).__frames.length,
+  )
+  for (let i = 1; i <= 120; i++) {
+    await page.mouse.move(start.x + Math.sin(i / 10) * 40, start.y + i * 0.5)
+    if (i === 60) await page.screenshot({ path: path.join(OUT, 'drag-loupe.png') })
+  }
+  const frames = await page.evaluate(
+    (from) => (window as unknown as { __frames: number[] }).__frames.slice(from),
+    before,
+  )
+  await page.mouse.up()
+  const sorted = [...frames].sort((a, b) => a - b)
+  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0
+  writeFileSync(
+    path.join(OUT, 'drag.json'),
+    JSON.stringify({ frames: frames.length, medianMs: at(0.5), p95Ms: at(0.95), maxMs: at(1) }),
   )
 }
 
@@ -187,19 +260,29 @@ for (const run of RUNS) {
     await page.getByRole('link', { name: 'Continue to analyse' }).click()
     await page.waitForURL(/\/analyse$/)
     const analyse = page.url()
-    const overlay = page.getByTestId('landmark-overlay')
     for (const view of Object.keys(run.photos)) {
       await page.goto(`${analyse}?view=${view}`)
-      await expect(overlay).toBeVisible()
-      const photo = page.getByRole('img', { name: /photo with landmarks$/ })
-      await photo.evaluate((img: HTMLImageElement) => img.decode())
+      const editor = page.getByRole('application', { name: /photo with landmarks$/ })
+      await expect(editor.locator('canvas').first()).toBeVisible()
       const row = rows.find((r) => r.view === view)
       if (!row) throw new Error(`no row for ${view}`)
-      row.ai = await overlay.locator('[data-kind="ai"]').count()
-      row.estimated = await overlay.locator('[data-kind="estimated"]').count()
-      row.facing = (await page.getByText(/^Patient faces image-/).allInnerTexts())[0] ?? ''
+      await page.getByRole('tab', { name: 'Landmarks' }).click()
+      const landmarks = page.getByRole('list', { name: 'Landmarks' }).getByRole('listitem')
+      await expect(landmarks.first()).toBeVisible()
+      row.ai = await landmarks.filter({ hasText: /AI \d+ %/ }).count()
+      row.estimated = await landmarks.filter({ hasText: 'Estimated' }).count()
+      await page.getByRole('button', { name: 'Tools' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      const flip = page.getByRole('menuitem', { name: /Flip facing direction/ })
+      row.facing =
+        (await flip.count()) > 0 ? ((await flip.innerText()).match(/image-\w+/)?.[0] ?? '') : ''
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await page.getByRole('tab', { name: 'Measurements' }).click()
+      await page.waitForTimeout(300)
       await page
-        .getByRole('tabpanel')
+        .getByRole('tabpanel', { name: /./ })
+        .first()
         .screenshot({ path: path.join(OUT, `${run.name}-${view}.png`) })
       save()
       // The done criterion: AI landmarks are visible on the photo. Every heel close-up landmark
@@ -208,5 +291,6 @@ for (const run of RUNS) {
         expect.soft(row.ai, `${run.name} ${view} (${row.file}) has AI landmarks`).toBeGreaterThan(0)
       }
     }
+    if (run.name === 'standing') await measureDrag(page, analyse)
   })
 }
