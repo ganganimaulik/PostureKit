@@ -4,24 +4,37 @@ import { makeJpeg } from './photos.ts'
 
 // The landmark editor (docs/SPEC.md §9) with the fake estimator's fixture keypoints.
 
+interface KonvaNode {
+  getAbsolutePosition(): { x: number; y: number }
+  isAncestorOf(node: KonvaNode): boolean
+}
+
 interface KonvaHook {
   stages: {
     container(): HTMLElement
-    findOne(selector: string): { getAbsolutePosition(): { x: number; y: number } } | undefined
+    findOne(selector: string): KonvaNode | undefined
+    getIntersection(point: { x: number; y: number }): KonvaNode | null
   }[]
 }
 
-/** Page coordinates of a landmark on the canvas (the e2e build exposes Konva as __konva). */
+/**
+ * Page coordinates of a landmark on the canvas (the e2e build exposes Konva as __konva), once a
+ * press there would grab it. The stage only appears after its container's first resize report,
+ * and Konva hit-tests against a hit canvas it redraws on the next animation frame, so this
+ * checks every frame until that hit canvas has the landmark under the point.
+ */
 async function landmarkAt(page: Page, id: string): Promise<{ x: number; y: number }> {
-  return page.evaluate((landmark) => {
-    const konva = (window as unknown as { __konva?: KonvaHook }).__konva
-    const stage = konva?.stages.at(-1)
+  const point = await page.waitForFunction((landmark) => {
+    const stage = (window as unknown as { __konva?: KonvaHook }).__konva?.stages.at(-1)
     const node = stage?.findOne(`#landmark-${landmark}`)
-    if (!stage || !node) throw new Error(`No landmark ${landmark} on the canvas`)
-    const box = stage.container().getBoundingClientRect()
+    if (!stage || !node) return null
     const p = node.getAbsolutePosition()
+    const hit = stage.getIntersection(p)
+    if (!hit || !node.isAncestorOf(hit)) return null
+    const box = stage.container().getBoundingClientRect()
     return { x: box.left + p.x, y: box.top + p.y }
   }, id)
+  return (await point.jsonValue())!
 }
 
 const canvas = (page: Page, view = 'Front') =>

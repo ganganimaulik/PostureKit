@@ -434,3 +434,24 @@ Short dated entries: what was decided, and why. Newest last.
   downloads, regenerates and deletes a report, checks that reopening clears it, and compares two
   assessments into a comparison PDF. The local photo run also finalizes the real standing and
   sitting photos and saves their reports to `test-results/photos/`.
+
+## 2026-10-02 · Flaky loupe drag test
+
+- **Cause: the editor laid its canvas out twice on opening.** `useFillHeight` set the canvas
+  area's height only when its ResizeObserver first reported, which is after the browser's next
+  layout. So the stage was first fitted to the area's content height (736 × 736 on the tablet
+  project) and re-fitted a frame or two later (736 × 453). "Drag a landmark with the mouse, with
+  the loupe" read the right acromion's position in between; the press then landed beside the
+  point and panned the photo, so the loupe never appeared. Some runs read before the stage
+  existed at all ("No landmark ACR_R on the canvas"). Locally with parallel workers it failed 71
+  times in 300 runs, and in 60 of 120 at 4× CPU throttling.
+- **Editor fix:** `useFillHeight` also measures in its layout effect, so the area has its final
+  height before the first paint and the stage is laid out once. Opening the editor no longer
+  flashes a larger photo.
+- **Test fix:** `landmarkAt` waits, frame by frame, until Konva's hit canvas has the landmark
+  under the point it returns. The stage only appears after its container's first resize
+  report, and Konva redraws its hit canvas on the next animation frame. No retries or longer
+  timeouts: with both fixes, 500 runs passed (200 of them at 4× CPU throttling).
+- **Not changed:** selecting a point changes the context bar's height, so the canvas still
+  re-fits by a few px while that point is dragged. The drag survives (Konva keeps the point
+  under the pointer), but the photo shifts slightly under the finger.

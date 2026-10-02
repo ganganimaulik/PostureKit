@@ -133,6 +133,11 @@ local-fixtures/   the user's real test photos (git-ignored)
 - Konva: scale point radius and stroke width by 1 / stage scale; set `pixelRatio` for crisp exports.
   react-konva only re-applies props that changed, so after a drop put the node where the store
   has it. Opacity-0 shapes still get hits (44 px targets). Konva sets no `touch-action`.
+- Konva hit-tests against a hit canvas it redraws on the next animation frame, and the editor's
+  stage appears after its container's first resize report: e2e presses a point at `landmarkAt`
+  (`e2e/editor.spec.ts`), which waits until `stage.getIntersection` finds it there.
+- A ResizeObserver first reports after the next layout. A size that children fit themselves to
+  is measured in `useLayoutEffect` too (`useFillHeight`), or they lay out twice.
 - Base UI menus keep an inert backdrop until closed; tests wait for a menu to close before
   clicking on. zustand selectors must return stable values: select pieces, combine in `useMemo`.
 - Safari can clear a site's IndexedDB after 7 days without use; web apps added to the Home Screen
