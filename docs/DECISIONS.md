@@ -506,7 +506,17 @@ Short dated entries: what was decided, and why. Newest last.
 - **Production:** https://posturekit.vercel.app (Vercel project `posturekit`), deployed with
   `vercel deploy --prod`. The project was created on its own and then linked, because the CLI
   connects the GitHub repository for automatic deploys when it creates a project while linking
-  (and doesn't ask an agent). So pushes to `main` don't deploy; `vercel git connect` would turn
-  that on. With no framework detected, `vercel.json` pins the Vite preset, `npm run build` and
+  (and doesn't ask an agent). So pushes to `main` didn't deploy (changed below, on request). With no framework detected, `vercel.json` pins the Vite preset, `npm run build` and
   `dist/`. Checked live: deep links, the WASM type and year-long caching, the service worker,
   and the pose cache filling in the background.
+
+## 2026-10-02 · Automatic deploys
+
+- **Every push deploys** (requested): the Vercel project is connected to the GitHub repository
+  with `vercel git connect`. Pushes to `main` deploy to production and other branches get
+  preview deployments. Vercel builds from the repository, so git-ignored files such as
+  `local-fixtures/` never reach it, and `.vercelignore` still trims the upload.
+- **Vercel doesn't wait for CI.** A push that breaks the typecheck, the build or the JS budget
+  fails Vercel's own build and leaves production as it was, but one that only breaks unit or
+  e2e tests goes live. Hence the working rule: push to `main` only after `npm run check` and the
+  relevant e2e tests pass.

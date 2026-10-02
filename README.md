@@ -62,7 +62,11 @@ CI (GitHub Actions) runs the check, the production build and the end-to-end test
 
 ## Deploy
 
-PostureKit is a static site. On Vercel, with the [Vercel CLI](https://vercel.com/docs/cli):
+Production is https://posturekit.vercel.app. The Vercel project is connected to this GitHub
+repository: every push to `main` deploys to production, and other branches get preview
+deployments. Vercel doesn't wait for CI, so push to `main` only once the checks pass.
+
+To deploy from your machine instead, with the [Vercel CLI](https://vercel.com/docs/cli):
 
 ```bash
 vercel link

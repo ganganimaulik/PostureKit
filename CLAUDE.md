@@ -9,9 +9,10 @@ clinician, one device, no backend: all data lives in IndexedDB; backups are zip 
 ## Working rules
 
 - One milestone (SPEC §13) per session. Finish it, run `npm run check` (plus `npm run test:e2e`
-  where relevant), update `docs/PROGRESS.md`, commit `M<n>: <summary>` straight to `main`, push,
-  confirm CI is green, then STOP and report: what was built, a manual test checklist, known
-  issues, decisions made, and what you need for the next milestone.
+  where relevant), update `docs/PROGRESS.md`, commit `M<n>: <summary>` straight to `main`, push
+  (every push to `main` deploys to production on Vercel, which doesn't wait for CI), confirm CI
+  is green, then STOP and report: what was built, a manual test checklist, known issues,
+  decisions made, and what you need for the next milestone.
 - Spec ambiguous, or a library behaves differently: choose the simplest option consistent with the
   spec, log it in `docs/DECISIONS.md`, continue. Ask only for product decisions or irreversible steps.
 - Never invent clinical formulas or reference values. Implement SPEC §8 exactly; anything missing
@@ -31,8 +32,7 @@ zustand 5, recharts 3, @react-pdf/renderer 4.9, vite-plugin-pwa 1.3; dev: fontki
 
 ## Commands
 
-The shell's default Node may be 26. Run `nvm use` first (or put `~/.nvm/versions/node/v24.*/bin`
-first on PATH).
+The shell's default Node may be 26: run `nvm use` first (or put Node 24's `bin` first on PATH).
 
 | Command                                                | What it does                                                                                                |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |

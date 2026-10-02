@@ -126,4 +126,4 @@ loads with the analyse step (126 kB gzipped).
 - [x] Empty, loading and error states (including storage quota and blocked storage)
 - [x] README (local setup, tests, Vercel deploy, using it in a clinic)
 - [x] E2E happy paths for both protocols in CI, plus offline and accessibility specs
-- [x] Deployed: https://posturekit.vercel.app (Vercel CLI; no automatic deploys from GitHub)
+- [x] Deployed: https://posturekit.vercel.app (Vercel; every push to `main` deploys)
