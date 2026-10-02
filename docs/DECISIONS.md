@@ -503,3 +503,10 @@ Short dated entries: what was decided, and why. Newest last.
   output. `vercel.json`'s SPA rewrite now leaves `/assets/`, `/mediapipe/`, `/models/` and
   `/fonts/` alone, so a missing file is a 404 rather than `index.html`, and it adds nosniff,
   no-referrer and `X-Frame-Options: DENY`.
+- **Production:** https://posturekit.vercel.app (Vercel project `posturekit`), deployed with
+  `vercel deploy --prod`. The project was created on its own and then linked, because the CLI
+  connects the GitHub repository for automatic deploys when it creates a project while linking
+  (and doesn't ask an agent). So pushes to `main` don't deploy; `vercel git connect` would turn
+  that on. With no framework detected, `vercel.json` pins the Vite preset, `npm run build` and
+  `dist/`. Checked live: deep links, the WASM type and year-long caching, the service worker,
+  and the pose cache filling in the background.
