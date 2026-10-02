@@ -70,9 +70,9 @@ vercel deploy --prod
 ```
 
 `vercel link` connects the folder to a Vercel project once (it writes `.vercel/`, which is
-git-ignored). `vercel deploy` makes a preview deployment; `--prod` updates production. Vercel
-detects Vite: the build command is `npm run build`, the output is `dist/`, and Node 24 comes from
-`engines` in `package.json`. The build downloads the pose model, so it needs network access.
+git-ignored). `vercel deploy` makes a preview deployment; `--prod` updates production.
+`vercel.json` sets the build: `npm run build` (which downloads the pose model, so it needs
+network access) into `dist/`; Node 24 comes from `engines` in `package.json`.
 
 - `.vercelignore` uploads only what the build needs, so `local-fixtures/` and test output never
   leave your machine.
