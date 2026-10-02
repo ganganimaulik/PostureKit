@@ -18,6 +18,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    // The production build registers a service worker; only e2e/offline.spec.ts lets it run.
+    serviceWorkers: 'block',
     // Chromium's fake camera, so the capture dialog can be tested without hardware.
     permissions: ['camera'],
     launchOptions: {

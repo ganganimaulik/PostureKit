@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import { BackupReminder } from '@/components/BackupReminder'
+import { StorageWarning } from '@/components/StorageWarning'
+import { UpdateBanner } from '@/components/UpdateBanner'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { APP_NAME } from '@/config'
@@ -37,6 +39,8 @@ export function AppShell() {
             <span className="text-sm font-semibold md:hidden">{APP_NAME}</span>
           </header>
           <div className="flex-1 p-4 md:p-6">
+            <UpdateBanner />
+            <StorageWarning />
             <BackupReminder settings={settings} />
             <Outlet />
           </div>

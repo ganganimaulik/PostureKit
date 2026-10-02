@@ -49,4 +49,18 @@ export const reportsRepo = {
 
   /** Frees the space; the report can be made again from the finalized results. */
   remove: (id: string): Promise<void> => db.reports.delete(id),
+
+  /** How many PDFs are stored and their size, for Settings → Data. */
+  async summary(): Promise<ReportsSummary> {
+    const reports = await db.reports.toArray()
+    return { count: reports.length, bytes: reports.reduce((sum, r) => sum + r.pdf.size, 0) }
+  },
+
+  /** Every stored PDF (docs/SPEC.md §4: the storage-full message suggests deleting them). */
+  removeAll: (): Promise<void> => db.reports.clear(),
+}
+
+export interface ReportsSummary {
+  count: number
+  bytes: number
 }

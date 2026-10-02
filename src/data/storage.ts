@@ -22,6 +22,12 @@ export async function getStorageStatus(): Promise<StorageStatus> {
   return { usage: estimate?.usage, quota: estimate?.quota, persisted: persisted ?? null }
 }
 
+/** Share of the quota at which the app warns, before writes start failing (docs/SPEC.md §4). */
+export const NEARLY_FULL = 0.9
+
+export const isNearlyFull = ({ usage, quota }: StorageStatus): boolean =>
+  usage !== undefined && quota !== undefined && quota > 0 && usage / quota >= NEARLY_FULL
+
 /** Asks the browser to keep this site's data. Resolves false if refused or unsupported. */
 export async function requestPersistentStorage(): Promise<boolean> {
   try {

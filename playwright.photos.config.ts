@@ -17,6 +17,7 @@ export default defineConfig({
     // Full Chromium in new headless mode uses the real GPU; the default headless shell renders
     // WebGL in software (SwiftShader), which makes GPU timings meaningless.
     channel: 'chromium',
+    serviceWorkers: 'block',
     viewport: { width: 1440, height: 1000 },
     baseURL: `http://localhost:${PORT}`,
   },

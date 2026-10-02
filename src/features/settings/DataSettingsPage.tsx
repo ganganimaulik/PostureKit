@@ -1,8 +1,17 @@
-import { FileUp, HardDriveDownload, ShieldCheck, Trash2 } from 'lucide-react'
+import { FileText, FileUp, HardDriveDownload, ShieldCheck, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmByTypingDialog } from '@/components/ConfirmByTypingDialog'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,8 +19,10 @@ import { Spinner } from '@/components/ui/spinner'
 import {
   deleteAllData,
   getStorageStatus,
+  reportsRepo,
   requestPersistentStorage,
   userMessage,
+  useReportsSummary,
   useSettings,
   type StorageStatus,
 } from '@/data'
@@ -91,6 +102,67 @@ function StorageCard({ status, onChange }: { status?: StorageStatus; onChange: (
   )
 }
 
+/** Stored PDFs take space but can be made again from finalized assessments. */
+function ReportsCard({ onChange }: { onChange: () => void }) {
+  const summary = useReportsSummary()
+  const [confirm, setConfirm] = useState(false)
+  const removeAll = async () => {
+    try {
+      await reportsRepo.removeAll()
+      setConfirm(false)
+      toast.success('Reports deleted.')
+      onChange()
+    } catch (error) {
+      toast.error(userMessage(error))
+    }
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h3>Reports</h3>
+        </CardTitle>
+        <CardDescription>
+          {summary === undefined
+            ? 'Counting stored PDFs…'
+            : summary.count === 0
+              ? 'No PDFs stored.'
+              : `${summary.count} stored ${summary.count === 1 ? 'PDF' : 'PDFs'}, ${formatBytes(summary.bytes)}.`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <p className="text-sm text-muted-foreground">
+          A report can be made again at any time from its finalized assessment, so deleting them
+          only frees space.
+        </p>
+        <div>
+          <Button variant="destructive" disabled={!summary?.count} onClick={() => setConfirm(true)}>
+            <FileText aria-hidden />
+            Delete all reports
+          </Button>
+        </div>
+      </CardContent>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete all reports?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Every stored PDF is deleted. Assessments, photos and results stay, and each report can
+              be created again from its assessment.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button variant="destructive" onClick={() => void removeAll()}>
+              Delete reports
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  )
+}
+
 /** Settings → Data (docs/SPEC.md §4, §5.7). */
 export function DataSettingsPage() {
   const navigate = useNavigate()
@@ -162,6 +234,7 @@ export function DataSettingsPage() {
     <div className="grid max-w-3xl gap-4">
       <h2 className="sr-only">Data</h2>
       <StorageCard status={status} onChange={refreshStatus} />
+      <ReportsCard onChange={refreshStatus} />
 
       <Card>
         <CardHeader>

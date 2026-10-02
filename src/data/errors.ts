@@ -56,6 +56,26 @@ export async function guardStorage<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
+export const STORAGE_UNAVAILABLE_MESSAGE =
+  "This browser isn't letting PostureKit store data, so nothing can be saved. Private windows and some privacy settings block it: open PostureKit in a normal window."
+
+/** Names IndexedDB and Dexie use when the database can't be opened at all. */
+const UNAVAILABLE = new Set([
+  'MissingAPIError',
+  'OpenFailedError',
+  'InvalidStateError',
+  'SecurityError',
+])
+
+/** True when the browser blocks IndexedDB (e.g. some private modes), including Dexie's wrapper. */
+export function isStorageUnavailable(error: unknown): boolean {
+  const name = errorName(error)
+  if (name && UNAVAILABLE.has(name)) return true
+  const inner =
+    typeof error === 'object' && error !== null && 'inner' in error ? error.inner : undefined
+  return inner !== undefined && isStorageUnavailable(inner)
+}
+
 /** A message for toasts: ours as-is, anything else generic. */
 export function userMessage(error: unknown): string {
   if (
@@ -67,5 +87,6 @@ export function userMessage(error: unknown): string {
     return error.message
   }
   if (isQuotaError(error)) return STORAGE_FULL_MESSAGE
+  if (isStorageUnavailable(error)) return STORAGE_UNAVAILABLE_MESSAGE
   return 'Something went wrong. Please try again.'
 }

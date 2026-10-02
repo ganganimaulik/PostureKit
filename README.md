@@ -3,13 +3,21 @@
 Photo-based standing and sitting posture assessment for clinics, in the browser. On-device pose
 detection places the landmarks, the clinician checks and corrects them, and PostureKit calculates
 angles and plumb-line deviations against reference values and produces a PDF report. There is no
-backend: all data stays in the browser (IndexedDB), and backups are zip files.
+backend: all data stays in the browser (IndexedDB) on one device, and backups are zip files.
 
-Status: early development. See [docs/PROGRESS.md](docs/PROGRESS.md).
+- Standing (front, back, both sides, optional heel close-up) and sitting (both sides) protocols
+- Capture with the camera or upload, with a level guide and photo checks
+- Landmark editor with live measurements, undo, loupe and keyboard control
+- Review, finalize, trends per patient, and comparison of two assessments
+- PDF reports with annotated photos, shared straight from the device
+- Installable, and works offline after the first load
+
+Status: [docs/PROGRESS.md](docs/PROGRESS.md). Decisions and deviations from the spec:
+[docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Local setup
 
-Requires Node 24 (see `.nvmrc`) and npm.
+Requires Node 24 (see `.nvmrc`) and npm 11.
 
 ```bash
 nvm use
@@ -19,21 +27,82 @@ npm run dev
 
 `npm run dev` first copies the MediaPipe WASM runtime into `public/mediapipe/<version>/` and
 downloads the pose model (about 30 MB) into `public/models/`. Both folders are git-ignored.
+Offline, it warns and continues; pose detection then falls back to template landmarks.
+
+To try the camera on an iPad or phone, run `npm run dev:lan` and open the `https://` network URL
+it prints (a self-signed certificate: accept the warning). Cameras need a secure context.
 
 ## Scripts
 
-| Script                              | Purpose                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`                       | Dev server on http://localhost:5173                                      |
-| `npm run build` / `npm run preview` | Production build into `dist/` and a local preview                        |
-| `npm run check`                     | Typecheck, lint (oxlint + Prettier) and unit tests with coverage         |
-| `npm run test:e2e`                  | Playwright end-to-end tests (run `npx playwright install chromium` once) |
-| `npm run format`                    | Format with Prettier                                                     |
+| Script                              | Purpose                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev` / `npm run dev:lan`   | Dev server on http://localhost:5173, or over https on the local network         |
+| `npm run build` / `npm run preview` | Production build into `dist/` (checks the 300 kB initial-JS budget) and preview |
+| `npm run check`                     | Typecheck, lint (oxlint + Prettier) and unit tests with coverage                |
+| `npm test`                          | Unit tests only (Vitest)                                                        |
+| `npm run test:e2e`                  | End-to-end tests on desktop, tablet and phone sizes (Playwright)                |
+| `npm run test:photos`               | Local only: real pose detection on your photos in `local-fixtures/`             |
+| `npm run format`                    | Format with Prettier                                                            |
+
+## Tests
+
+- **Unit** (`npm run check`): measurement formulas against golden values, properties of the
+  geometry, the data layer on fake-indexeddb, components, and the PDFs rendered and read back.
+  `src/core` needs at least 90 % coverage.
+- **End to end** (`npm run test:e2e`): run `npx playwright install chromium` once. It builds the
+  app with a fake pose estimator (`--mode e2e`) and tests every screen at desktop, tablet (iPad
+  portrait) and phone sizes, including both protocols to their PDFs, offline use and an
+  accessibility scan (axe, WCAG 2.1 AA).
+- **Real photos** (`npm run test:photos`): put photos in `local-fixtures/` (git-ignored; see
+  `e2e-photos/local-photos.spec.ts` for the file names). It runs real MediaPipe, measures
+  detection time and dragging, and saves screenshots and sample reports in
+  `test-results/photos/`. `npm run test:e2e` clears `test-results/`, so run it afterwards.
+
+CI (GitHub Actions) runs the check, the production build and the end-to-end tests on every push.
+
+## Deploy
+
+PostureKit is a static site. On Vercel, with the [Vercel CLI](https://vercel.com/docs/cli):
+
+```bash
+vercel link
+vercel deploy --prod
+```
+
+`vercel link` connects the folder to a Vercel project once (it writes `.vercel/`, which is
+git-ignored). `vercel deploy` makes a preview deployment; `--prod` updates production. Vercel
+detects Vite: the build command is `npm run build`, the output is `dist/`, and Node 24 comes from
+`engines` in `package.json`. The build downloads the pose model, so it needs network access.
+
+- `.vercelignore` uploads only what the build needs, so `local-fixtures/` and test output never
+  leave your machine.
+- `vercel.json` sends every app route to `index.html`, caches the hashed assets, the WASM runtime
+  and the model for a year (their paths are versioned), and sets basic security headers.
+
+Any static host works the same way: serve `dist/` over HTTPS, fall back to `index.html` for app
+routes, and serve `/assets/`, `/mediapipe/` and `/models/` with long-lived cache headers.
+
+## Using it in a clinic
+
+- **iPad and iPhone:** open the site in Safari, tap Share, then Add to Home Screen, and use it
+  from there. Safari can clear a website's data after 7 days without a visit; apps on the Home
+  Screen are exempt.
+- **Android and desktop Chrome or Edge:** use Install app from the address bar or the menu.
+- **Offline:** after the first visit the app, its routes and the report fonts are cached, and the
+  pose model (about 40 MB with its runtime) downloads in the background. Then everything works
+  without a network. A banner offers new versions; they never reload the app on their own.
+- **Backups:** everything lives in this browser on this device. Export a backup regularly from
+  Settings → Data (a zip with every patient, assessment, photo and report) and keep it safe.
+  Import restores it on any device, either replacing everything or merging.
+- **Storage:** the app warns when the browser's storage is almost full. Delete stored reports
+  (they can be made again) or export a backup and remove old data.
+
+Supported browsers: current Chrome and Edge (desktop and Android), Safari on macOS and on iPadOS
+or iOS 17 and later, and Firefox on desktop.
 
 ## Docs
 
 - [docs/SPEC.md](docs/SPEC.md): product and technical specification
+- [docs/PROGRESS.md](docs/PROGRESS.md): milestones
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions and deviations
 - [CLAUDE.md](CLAUDE.md): conventions and gotchas for contributors
-
-Deployment notes (Vercel) are added in milestone M7.

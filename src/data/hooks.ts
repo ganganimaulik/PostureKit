@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { assessmentsRepo, imagesRepo, viewsRepo } from './assessments'
 import { patientsRepo } from './patients'
 import { referenceRangesRepo } from './reference-ranges'
-import { reportsRepo } from './reports'
+import { reportsRepo, type ReportsSummary } from './reports'
 import { settingsRepo } from './settings'
 import type {
   Assessment,
@@ -91,6 +91,9 @@ export const useDraftSummaries = (): AssessmentSummary[] | undefined =>
 /** The most recently finalized assessments (dashboard). */
 export const useRecentFinalized = (limit: number): AssessmentSummary[] | undefined =>
   useLiveQuery(async () => summarize(await assessmentsRepo.listFinalized(limit)), [limit])
+
+export const useReportsSummary = (): ReportsSummary | undefined =>
+  useLiveQuery(() => reportsRepo.summary(), [])
 
 /** The stored PDF for an assessment (or a comparison); null when there is none yet. */
 export const useLatestReport = (

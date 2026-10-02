@@ -119,10 +119,10 @@ loads with the analyse step (126 kB gzipped).
 
 ## M7 Hardening
 
-- [ ] PWA: installable, precache shell (exclude mediapipe/models), CacheFirst runtime route,
-      update prompt, offline after first load
-- [ ] Accessibility pass (WCAG 2.1 AA forms and navigation, keyboard editor)
-- [ ] Performance budget (initial JS < 300 kB gzipped, inference < 3 s)
-- [ ] Empty, loading and error states (including storage quota)
-- [ ] README (local setup, Vercel deploy)
-- [ ] E2E happy paths for both protocols in CI
+- [x] PWA: installable, precache shell (exclude mediapipe/models), CacheFirst runtime route,
+      update prompt, offline after first load (pose runtime and model fetched in the background)
+- [x] Accessibility pass (WCAG 2.1 AA forms and navigation, keyboard editor): axe on every screen
+- [x] Performance budget (initial JS < 300 kB gzipped, checked on every build; inference < 3 s)
+- [x] Empty, loading and error states (including storage quota and blocked storage)
+- [x] README (local setup, tests, Vercel deploy, using it in a clinic)
+- [x] E2E happy paths for both protocols in CI, plus offline and accessibility specs

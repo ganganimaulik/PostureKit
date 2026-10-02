@@ -455,3 +455,51 @@ Short dated entries: what was decided, and why. Newest last.
 - **Not changed:** selecting a point changes the context bar's height, so the canvas still
   re-fits by a few px while that point is dragged. The drag survives (Konva keeps the point
   under the pointer), but the photo shifts slightly under the finger.
+
+## 2026-10-02 · M7
+
+- **PWA** (vite-plugin-pwa 1.3, Workbox `generateSW`): installable, with a web app manifest and
+  icons. The service worker precaches the app shell, every route chunk (react-pdf included), the
+  UI and report fonts, the icons and the manifest: 70 files, 4.7 MB. The pose runtime and model
+  are far over the precache limit, so a CacheFirst route (`pose-assets`, versioned paths) caches
+  them on first use. That route ignores `Vary`: MediaPipe loads its runtime with a crossorigin
+  script, which sends an Origin header, so a `Vary: Origin` response cached by a plain fetch
+  never matched offline (found by the photo run's offline test). Nothing else is cached at
+  runtime, so patient data stays in IndexedDB; `e2e/offline.spec.ts` checks every cached URL is
+  an app file.
+- **Offline from the first load** (SPEC §15): the service worker claims the page on first
+  install, and 5 s later `src/pose/warm.ts` fetches the runtime files MediaPipe will use on that
+  device (SIMD or not) and the model, about 40 MB, unless they are cached or Save-Data is on.
+  Without it, detection would only work offline on a device that had already run it.
+- **Updates wait for the clinician:** `registerType: 'prompt'`, a banner "A new version of
+  PostureKit is ready" with Reload, and an update check every hour while the app stays open. A
+  toast says when the app first works offline. The service worker is registered in production
+  builds only; Playwright blocks it except in the offline tests.
+- **Icons** come from the favicon's glyph (lucide "person-standing", ISC) through
+  `scripts/make-icons.mjs`, which renders the SVG with Playwright: 192 and 512 px, a 512 px
+  maskable icon with the glyph inside the safe zone, and a 180 px Apple touch icon, plus the
+  Apple web-app meta tags for the iPad Home Screen.
+- **Accessibility:** `e2e/a11y.spec.ts` runs axe (WCAG 2.1 A and AA) on every screen, empty and
+  with data, and on the main dialogs, once animations end (a fading dialog reads as low
+  contrast). Toasts are left out: sonner fades the ones stacked behind on purpose. The one real
+  failure was the destructive colour: shadcn's red-600 on its own 10 % tint is 3.98:1, so
+  `--destructive` is now red-700, 4.5:1 or more wherever it is used. The editor's keyboard
+  support (M4) already covers every editing action.
+- **Performance budget:** `postbuild` fails a production build whose initial JS (the entry and
+  its modulepreloads) is over 300 kB gzipped; it is 227.7 kB. MediaPipe, the editor, recharts
+  and react-pdf stay lazy. Inference under 3 s: M3 measured 0.22 s for the first photo on the
+  CPU and 0.11 s after it, on an M2 Pro; no mid-range laptop was available to measure.
+- **Storage:** a banner warns at 90 % of the browser's quota (on load, when the app comes back
+  into view and every 5 minutes) and links to Settings → Data, which now lists the stored PDFs
+  and can delete them all; each can be made again from its assessment. A browser that blocks
+  IndexedDB (private windows, some privacy settings) gets a plain explanation on the error
+  screen and in toasts instead of a Dexie error.
+- **Both protocols end to end in CI:** `e2e/standing.spec.ts` takes the standing protocol from
+  five photos (the heel close-up has no fake pose, so its landmarks all come from the template)
+  through finalize to the PDF, and reads the PDF's text back. The review and report specs already
+  covered sitting.
+- **Deploy:** Vercel, through the CLI. `.vercelignore` is an allowlist of build inputs, checked
+  with the CLI's own ignore rules: 282 files, 2.9 MB, nothing from `local-fixtures/` or test
+  output. `vercel.json`'s SPA rewrite now leaves `/assets/`, `/mediapipe/`, `/models/` and
+  `/fonts/` alone, so a missing file is a 404 rather than `index.html`, and it adds nosniff,
+  no-referrer and `X-Frame-Options: DENY`.

@@ -2,6 +2,7 @@ import { TriangleAlert } from 'lucide-react'
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { APP_NAME } from '@/config'
+import { isStorageUnavailable, STORAGE_UNAVAILABLE_MESSAGE } from '@/data'
 
 function describe(error: unknown): { title: string; detail: string } {
   if (isRouteErrorResponse(error)) {
@@ -11,6 +12,9 @@ function describe(error: unknown): { title: string; detail: string } {
           title: `Error ${error.status}`,
           detail: error.statusText || 'The page could not be loaded.',
         }
+  }
+  if (isStorageUnavailable(error)) {
+    return { title: 'Storage is blocked', detail: STORAGE_UNAVAILABLE_MESSAGE }
   }
   // A lazy route chunk that no longer exists after an app update fails to import.
   if (

@@ -346,3 +346,41 @@ for (const run of RUNS) {
     if (run.name === 'standing' || run.name === 'sitting') await finalizeAndReport(page, run)
   })
 }
+
+test.describe('offline', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  // docs/SPEC.md §15: after the first load the app works with the network off, pose detection
+  // included (the service worker fetches the runtime and model in the background).
+  test('detects a pose with the network off after the first load', async ({ page, context }) => {
+    await finishSetup(page)
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
+        timeout: 60_000,
+      })
+      .toBe(true)
+    await expect
+      .poll(
+        () => page.evaluate(async () => (await (await caches.open('pose-assets')).keys()).length),
+        { timeout: 180_000 },
+      )
+      .toBe(3)
+
+    await context.setOffline(true)
+    await addPatient(page, 'Offline run')
+    await page.getByRole('link', { name: 'New assessment' }).click()
+    await page.getByRole('radio', { name: 'Standing' }).click()
+    await page.getByRole('button', { name: 'Continue to capture' }).click()
+    const card = page.locator('[data-view="anterior"]')
+    const chooser = page.waitForEvent('filechooser')
+    await card.getByRole('button', { name: 'Upload photo' }).click()
+    await (await chooser).setFiles(path.join(FIXTURES, 'anterior.jpg'))
+    await expect(
+      card
+        .getByText('Photo check passed.')
+        .or(card.getByRole('list', { name: 'Photo check warnings' })),
+    ).toBeVisible({ timeout: 180_000 })
+    await expect(page.getByText("Pose detection isn't available")).toHaveCount(0)
+    await expect(card.getByText(/couldn't run/)).toHaveCount(0)
+  })
+})

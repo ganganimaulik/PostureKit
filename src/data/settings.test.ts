@@ -5,8 +5,10 @@ import {
   DuplicatePatientCodeError,
   guardStorage,
   isQuotaError,
+  isStorageUnavailable,
   StorageFullError,
   STORAGE_FULL_MESSAGE,
+  STORAGE_UNAVAILABLE_MESSAGE,
   userMessage,
 } from './errors'
 import { deleteAllData } from './maintenance'
@@ -99,6 +101,14 @@ describe('errors', () => {
     await expect(guardStorage(() => Promise.reject(quota))).rejects.toThrow(StorageFullError)
     await expect(guardStorage(() => Promise.reject(new Error('nope')))).rejects.toThrow('nope')
     await expect(guardStorage(() => Promise.resolve(3))).resolves.toBe(3)
+  })
+
+  it('recognises a browser that blocks IndexedDB, including through Dexie', () => {
+    const missing = Object.assign(new Error('IndexedDB API missing'), { name: 'MissingAPIError' })
+    expect(isStorageUnavailable(missing)).toBe(true)
+    expect(isStorageUnavailable({ name: 'OpenFailedError', inner: missing })).toBe(true)
+    expect(isStorageUnavailable(quota)).toBe(false)
+    expect(userMessage(missing)).toBe(STORAGE_UNAVAILABLE_MESSAGE)
   })
 
   it('gives user-facing messages', () => {

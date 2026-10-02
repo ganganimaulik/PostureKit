@@ -1,0 +1,19 @@
+# `vercel deploy` uploads only what the build needs. Everything else stays on this machine,
+# above all local-fixtures/ (real test photos) and test output, which may contain them.
+/*
+!/src
+!/public
+!/scripts
+!/e2e
+!/e2e-photos
+!/index.html
+!/package.json
+!/package-lock.json
+!/tsconfig*.json
+!/vite.config.ts
+!/playwright.config.ts
+!/playwright.photos.config.ts
+!/vercel.json
+# Filled by scripts/fetch-models.mjs during the build.
+/public/mediapipe
+/public/models

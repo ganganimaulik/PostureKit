@@ -27,7 +27,7 @@ React Router 8.4, data mode · Tailwind 4.3 via `@tailwindcss/vite` · shadcn CL
 (`@base-ui/react`, style `base-nova`), lucide-react, sonner, `cn` · `@mediapipe/tasks-vision` 1.0.1 ·
 Vitest 5 + Testing Library + fake-indexeddb · Playwright 1.63 · oxlint 1.86 + Prettier 3.
 Dexie 4.4 + dexie-react-hooks, fflate 0.8, react-hook-form 7 + zod 4.6, Konva 10 + react-konva 19,
-zustand 5, recharts 3, @react-pdf/renderer 4.9; dev: fontkit, unpdf. Later: vite-plugin-pwa.
+zustand 5, recharts 3, @react-pdf/renderer 4.9, vite-plugin-pwa 1.3; dev: fontkit, unpdf, axe.
 
 ## Commands
 
@@ -38,7 +38,7 @@ first on PATH).
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                                          | Vite dev server (`predev` runs fetch-models; offline it warns and continues)                                |
 | `npm run dev:lan`                                      | Same over https on the LAN (self-signed), so an iPad on the network can use its camera                      |
-| `npm run build`                                        | `tsc -b` + production build (`prebuild` runs fetch-models `--strict`)                                       |
+| `npm run build`                                        | `tsc -b` + production build (`prebuild`: fetch-models `--strict`; `postbuild`: 300 kB JS budget)            |
 | `npm run check`                                        | typecheck + oxlint + Prettier check + Vitest with coverage (src/core ≥ 90 %). Must pass before every commit |
 | `npm test` / `npm run test:watch` / `npm run coverage` | Vitest (projects `core`, `data`, `pdf`: node; `app`: jsdom)                                                 |
 | `npm run test:e2e`                                     | Playwright (desktop, tablet, phone) against a `--mode e2e` build on :4174                                   |
@@ -59,10 +59,9 @@ src/
   features/       one folder per feature: dashboard, patients, assessments, capture, editor (zustand
                   store + Konva canvas), review, compare, reports (pdf/ = react-pdf documents)
   components/     shared app components (PageHeader); components/ui/ = shadcn (vendored)
-  hooks/          shared hooks (use-media-query, use-mobile for the shadcn sidebar)
-  lib/            helpers (utils.ts re-exports cn)
+  hooks/, lib/    shared hooks (use-media-query, use-mobile); helpers (utils.ts re-exports cn)
   test/setup.ts   jsdom setup: jest-dom, fake-indexeddb, matchMedia stub
-scripts/          fetch-models.mjs
+scripts/          fetch-models.mjs, check-budget.mjs (postbuild), make-icons.mjs (PWA icons)
 e2e/              Playwright specs (tags: @wide = desktop+tablet, @phone = phone)
 e2e-photos/       local-only real-photo run (playwright.photos.config.ts, never in CI)
 public/           mediapipe/<version>/ and models/ are git-ignored, filled by fetch-models
@@ -90,6 +89,7 @@ local-fixtures/   the user's real test photos (git-ignored)
   fake-indexeddb); its hook tests (`.test.tsx`) run in `app`. `.env.test` and `.env.e2e` set
   `VITE_POSE_ESTIMATOR=fake`. E2E: wait for the next page after async saves; pick files with the
   file chooser; specs typecheck with `tsconfig.e2e.json` (DOM lib for `page.evaluate`).
+- `e2e/a11y.spec.ts` runs axe (WCAG 2.1 AA) on every screen and main dialog: add new ones there.
 - Prettier: no semicolons, single quotes, width 100. Commit only after `npm run check` passes.
 - Bump `ALGORITHM_VERSION` in `src/config.ts` whenever a formula or estimator constant changes.
 
@@ -107,44 +107,39 @@ local-fixtures/   the user's real test photos (git-ignored)
 
 ## Gotchas (SPEC §12, plus what we found)
 
-- Newer than training data: Vite 8 (Rolldown-based), React Router 8 (ESM-only, import from
-  `react-router`, middleware on by default), Tailwind v4 (CSS-first config, no
-  `tailwind.config.js`), Zod 4, Vitest 5, `@mediapipe/tasks-vision` 1.x, Dexie 4. The create-vite
-  template ships oxlint and TypeScript 6.0. TypeScript 7 exists but parts of the ecosystem don't
-  support it yet: stay on 6.0.x. Check installed versions before coding against them.
+- Newer than training data: Vite 8 (Rolldown), React Router 8 (ESM-only, import from
+  `react-router`, middleware on by default), Tailwind v4 (CSS-first, no `tailwind.config.js`),
+  Zod 4, Vitest 5, `@mediapipe/tasks-vision` 1.x, Dexie 4. Stay on TypeScript 6.0.x, not 7.
 - React Router 8: `RouterProvider` comes from `react-router/dom`; everything else from
   `react-router`. Lazy routes on first load need a `HydrateFallback` (the root route has one).
 - TypeScript 6 defaults: `strict` on, `types: []`, `noUncheckedSideEffectImports`; `baseUrl` is
   deprecated. We also enable `noUncheckedIndexedAccess`.
-- shadcn 4 installs `cn` (shadcn's class merger) instead of clsx + tailwind-merge, and imports
-  `shadcn/tailwind.css` (keep `shadcn` as a devDependency). Its sonner wrapper wanted next-themes;
-  ours is light-only. Its sidebar cookie write was removed (no server).
+- shadcn 4 ships `cn` instead of clsx + tailwind-merge and imports `shadcn/tailwind.css` (keep
+  `shadcn` as a devDependency). Our sonner is light-only; the sidebar's cookie write is removed.
 - npm 11 install-script allowlist: `allowScripts` in package.json (fsevents is denied; it ships a
   prebuilt binary).
 - MediaPipe coordinates are normalised; image y points down; MediaPipe "left" is the subject's
-  left, which is on the image's right in a front view.
-- MediaPipe joins `${WASM_BASE}/vision_wasm_internal.js` (no trailing slash) and picks the SIMD or
-  no-SIMD build at runtime. The delegate is measured per device (`src/pose/delegates.ts`): the
-  GPU compiles shaders on its first detection (6 s cold on an M2 Pro, 0.5 s once cached).
+  left, on the image's right in a front view. Apply EXIF orientation before detection.
+- MediaPipe joins `${WASM_BASE}/vision_wasm_internal.js` (no trailing slash), picks SIMD or not at
+  runtime, and its GPU compiles shaders on first use (6 s cold): `src/pose/delegates.ts` measures.
 - Playwright's default headless shell renders WebGL in software (SwiftShader); `channel:
 'chromium'` uses the real GPU. Chromium fakes a camera with `--use-fake-device-for-media-stream`.
 - An overlay positioned over a photo or video needs a box sized by it (`self-start` in grid/flex).
-- Apply EXIF orientation before detection.
 - Konva: scale point radius and stroke width by 1 / stage scale; set `pixelRatio` for crisp exports.
   react-konva only re-applies props that changed, so after a drop put the node where the store
   has it. Opacity-0 shapes still get hits (44 px targets). Konva sets no `touch-action`.
-- Konva hit-tests against a hit canvas it redraws on the next animation frame, and the editor's
-  stage appears after its container's first resize report: e2e presses a point at `landmarkAt`
-  (`e2e/editor.spec.ts`), which waits until `stage.getIntersection` finds it there.
-- A ResizeObserver first reports after the next layout. A size that children fit themselves to
-  is measured in `useLayoutEffect` too (`useFillHeight`), or they lay out twice.
+- A ResizeObserver first reports after the next layout, so `useFillHeight` also measures in
+  `useLayoutEffect`. Konva redraws its hit canvas a frame later: e2e presses points through
+  `landmarkAt` (`e2e/editor.spec.ts`), which waits until `stage.getIntersection` finds them.
 - Base UI menus keep an inert backdrop until closed; tests wait for a menu to close before
   clicking on. zustand selectors must return stable values: select pieces, combine in `useMemo`.
-- Safari can clear a site's IndexedDB after 7 days without use; web apps added to the Home Screen
-  are exempt. Call `navigator.storage.persist()`, tell iPad users to add the app to the Home
-  Screen, and nudge backups.
+- Safari can clear a site's IndexedDB after 7 days unused; Home Screen apps are exempt. Call
+  `navigator.storage.persist()`, tell iPad users to add the app to the Home Screen, nudge backups.
 - Dexie: never edit a `db.version()`; add one with `upgrade()`. Blobs live in their own tables.
   `useLiveQuery` keeps the old result while re-running for new arguments: use `useQueryFor`.
+- The service worker (vite-plugin-pwa) is registered in production builds only; Playwright blocks
+  it outside the offline tests. Its pose route must `ignoreVary`: MediaPipe's crossorigin script
+  sends an Origin header that a plain `fetch()` doesn't.
 - `navigator.share` needs transient user activation: call it straight from a click handler.
 - DeviceOrientation Euler angles hit gimbal lock when the device is upright; derive roll and pitch
   from the gravity vector (SPEC §6).
