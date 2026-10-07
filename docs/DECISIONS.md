@@ -535,3 +535,13 @@ Short dated entries: what was decided, and why. Newest last.
 - **sr-only inside a scroll box:** sr-only is `position: absolute`, so the hidden labels escaped
   the toolbar's horizontal scroll and widened the page (mobile browsers then zoom out). The
   toolbar is `relative` to contain them.
+- **Phone-first tables:** on phones the review results table has two columns (the reference
+  under the name, the status under the value), Right vs left drops its minimum width, and the
+  compare table puts before and after in one column and the result under the change. Desktop
+  and tablet keep the wide tables. Nothing on any screen scrolls sideways at 412 px.
+- **The phone context bar has a fixed height** (6 rem, scrolling inside if a hint is long), so
+  the photo doesn't resize and move between taps as the instructions change.
+- **Every e2e flow runs on the phone project** too (review, finalize, reports, compare, the
+  standing flow, offline, the editor tools); only the desktop/tablet sidebar tests stay
+  `@wide`. Phone-only quirk in the specs: measure the photo on each tap, since the page can
+  scroll when a menu closes.

@@ -11,7 +11,7 @@ async function sittingDraft(page: Page) {
   await newSittingAssessment(page)
 }
 
-test('review, finalize and reopen; the dashboard and trends follow @wide', async ({ page }) => {
+test('review, finalize and reopen; the dashboard and trends follow', async ({ page }) => {
   await sittingDraft(page)
 
   // The dashboard lists the draft and carries on at the capture step.

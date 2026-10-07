@@ -64,7 +64,7 @@ async function showLandmarks(page: Page) {
   await page.getByRole('tab', { name: 'Landmarks' }).click()
 }
 
-test('edit with the keyboard, undo and redo, and it saves @wide', async ({ page }) => {
+test('edit with the keyboard, undo and redo, and it saves', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await canvas(page).focus()
   await page.keyboard.press('Tab')
@@ -92,7 +92,7 @@ test('edit with the keyboard, undo and redo, and it saves @wide', async ({ page 
   await expect(page.getByRole('tab', { name: /Front/ })).toContainText('10 to review')
 })
 
-test('drag a landmark with the mouse, with the loupe @wide', async ({ page }) => {
+test('drag a landmark with the mouse, with the loupe', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await expect(canvas(page)).toBeVisible()
   const start = await landmarkAt(page, 'ACR_R')
@@ -110,7 +110,7 @@ test('drag a landmark with the mouse, with the loupe @wide', async ({ page }) =>
   await expect(page.getByRole('button', { name: /Shoulder level/ })).toBeVisible()
 })
 
-test('Re-run AI keeps confirmed landmarks and can be undone @wide', async ({ page }) => {
+test('Re-run AI keeps confirmed landmarks and can be undone', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await canvas(page).focus()
   await page.keyboard.press('Tab')
@@ -127,7 +127,7 @@ test('Re-run AI keeps confirmed landmarks and can be undone @wide', async ({ pag
   await expect(row(page, 'Right ear lobule')).toContainText('AI 95 % · to review')
 })
 
-test('confirm all AI points leaves the estimates to review @wide', async ({ page }) => {
+test('confirm all AI points leaves the estimates to review', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await page.getByRole('button', { name: 'Confirm all AI points (8)' }).click()
   await expect(page.getByRole('button', { name: /Confirm all AI points/ })).toHaveCount(0)
@@ -139,14 +139,16 @@ test('confirm all AI points leaves the estimates to review @wide', async ({ page
   await expect(row(page, 'Left patella centre')).toContainText('to review')
 })
 
-test('scale and vertical reference tools @wide', async ({ page }) => {
+test('scale and vertical reference tools', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await expect(page.getByRole('button', { name: /Head plumb-line offset/ })).toContainText(
     'Calibrate to measure',
   )
-  const box = (await canvas(page).boundingBox())!
-  const at = (fx: number, fy: number) =>
-    page.mouse.click(box.x + box.width * fx, box.y + box.height * fy)
+  // Measured on every tap: on phones the page can scroll when a menu closes.
+  const at = async (fx: number, fy: number) => {
+    const box = (await canvas(page).boundingBox())!
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy)
+  }
 
   await page.getByRole('button', { name: 'Tools' }).click()
   await page.getByRole('menuitem', { name: 'Two points a known distance apart' }).click()
@@ -169,19 +171,22 @@ test('scale and vertical reference tools @wide', async ({ page }) => {
   await page.keyboard.press('Escape')
 })
 
-test('one tap on a touch screen is one tool point @wide', async ({ page }, testInfo) => {
+test('one tap on a touch screen is one tool point', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.use.hasTouch, 'Needs a touch screen')
   await openEditor(page, { anterior: 'front.jpg' })
-  const box = (await canvas(page).boundingBox())!
   await page.getByRole('button', { name: 'Tools' }).click()
   await page.getByRole('menuitem', { name: 'Vertical reference' }).click()
+  // Measure once the tool's steps show (on phones they sit under the photo) and it's on screen.
+  await expect(page.getByText(/\(0 of 2\)/)).toBeVisible()
+  await canvas(page).scrollIntoViewIfNeeded()
+  const box = (await canvas(page).boundingBox())!
   await page.touchscreen.tap(box.x + box.width * 0.4, box.y + box.height * 0.8)
   await expect(page.getByText(/\(1 of 2\)/)).toBeVisible()
   await page.touchscreen.tap(box.x + box.width * 0.42, box.y + box.height * 0.2)
   await expect(page.getByText(/This corrects the camera roll by/)).toBeVisible()
 })
 
-test('guided placement on the heel close-up @wide', async ({ page }) => {
+test('guided placement on the heel close-up', async ({ page }) => {
   await openEditor(page, { posterior_feet: 'heels.jpg' })
   await page.getByRole('button', { name: 'Guided placement (8)' }).click()
   await expect(page.getByText('Step 1 of 8: Right calf midline.')).toBeVisible()
@@ -196,7 +201,7 @@ test('guided placement on the heel close-up @wide', async ({ page }) => {
   await expect(row(page, 'Right Achilles midpoint')).toContainText('Estimated · to review')
 })
 
-test('place and remove an optional landmark @wide', async ({ page }) => {
+test('place and remove an optional landmark', async ({ page }) => {
   await openEditor(page, { lateral_right: 'side.jpg' })
   await showLandmarks(page)
   await expect(row(page, 'ASIS (optional)')).toContainText('Not placed')

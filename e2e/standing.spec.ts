@@ -16,7 +16,7 @@ const VIEWS = [
   ['posterior_feet', 'Heels (close-up)'],
 ] as const
 
-test('a standing assessment from photos to PDF @wide', async ({ page }) => {
+test('a standing assessment from photos to PDF', async ({ page }) => {
   await finishSetup(page, 'Lakeside Physio')
   await addPatient(page, 'Ravi Kumar')
   await page.getByRole('link', { name: 'New assessment' }).click()

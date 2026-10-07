@@ -28,6 +28,7 @@ import {
   type Patient,
 } from '@/data'
 import { PROTOCOL_LABELS } from '@/features/assessments/steps'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { annotatedImages, logoDataUrl, reportFileName } from '@/features/reports/build'
@@ -139,6 +140,8 @@ function Comparison({
   const [images, setImages] = useState<{ before: Images; after: Images } | null>(null)
   const [busy, setBusy] = useState(false)
   const rows = compareRows(before, after)
+  // Phones: before and after share a column, the result sits under the change.
+  const phone = useIsMobile()
 
   // Draw both assessments' photos once (again only if either changes); the PDF reuses them.
   const draw = useEffectEvent(() =>
@@ -263,45 +266,72 @@ function Comparison({
             Changes
           </h2>
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[40rem] table-fixed text-sm">
+            <table className="w-full table-fixed text-sm md:min-w-[40rem]">
               <caption className="sr-only">Measurements before and after</caption>
-              <colgroup>
-                <col className="w-[30%]" />
-                <col className="w-[21%]" />
-                <col className="w-[21%]" />
-                <col className="w-[13%]" />
-                <col className="w-[15%]" />
-              </colgroup>
+              {phone ? (
+                <colgroup>
+                  <col className="w-[42%]" />
+                  <col className="w-[30%]" />
+                  <col className="w-[28%]" />
+                </colgroup>
+              ) : (
+                <colgroup>
+                  <col className="w-[30%]" />
+                  <col className="w-[21%]" />
+                  <col className="w-[21%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[15%]" />
+                </colgroup>
+              )}
               <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-normal">Measurement</th>
-                  <th className="px-3 py-2 font-normal">Before (A)</th>
-                  <th className="px-3 py-2 font-normal">After (B)</th>
+                  {phone ? (
+                    <th className="px-3 py-2 font-normal">Before (A) → after (B)</th>
+                  ) : (
+                    <>
+                      <th className="px-3 py-2 font-normal">Before (A)</th>
+                      <th className="px-3 py-2 font-normal">After (B)</th>
+                    </>
+                  )}
                   <th className="px-3 py-2 font-normal">Change</th>
-                  <th className="px-3 py-2 font-normal">Result</th>
+                  {!phone && <th className="px-3 py-2 font-normal">Result</th>}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.key} className="border-t align-top">
-                    <td className="px-3 py-2">
-                      <span className="block font-medium">{row.name}</span>
-                      <span className="block text-xs text-muted-foreground">{row.view}</span>
-                    </td>
-                    <td className="px-3 py-2">{row.before}</td>
-                    <td className="px-3 py-2">{row.after}</td>
-                    <td className="px-3 py-2">{row.change}</td>
-                    <td className="px-3 py-2">
-                      {row.result ? (
-                        <Badge variant="outline" className={cn(RESULT_TONE[row.result])}>
-                          {CHANGE_LABEL[row.result]}
-                        </Badge>
+                {rows.map((row) => {
+                  const result = row.result ? (
+                    <Badge variant="outline" className={cn(RESULT_TONE[row.result])}>
+                      {CHANGE_LABEL[row.result]}
+                    </Badge>
+                  ) : (
+                    '—'
+                  )
+                  return (
+                    <tr key={row.key} className="border-t align-top">
+                      <td className="px-3 py-2">
+                        <span className="block font-medium">{row.name}</span>
+                        <span className="block text-xs text-muted-foreground">{row.view}</span>
+                      </td>
+                      {phone ? (
+                        <td className="px-3 py-2">
+                          <span className="block">A: {row.before}</span>
+                          <span className="block">B: {row.after}</span>
+                        </td>
                       ) : (
-                        '—'
+                        <>
+                          <td className="px-3 py-2">{row.before}</td>
+                          <td className="px-3 py-2">{row.after}</td>
+                        </>
                       )}
-                    </td>
-                  </tr>
-                ))}
+                      <td className="px-3 py-2">
+                        {row.change}
+                        {phone && <span className="mt-1 block">{result}</span>}
+                      </td>
+                      {!phone && <td className="px-3 py-2">{result}</td>}
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

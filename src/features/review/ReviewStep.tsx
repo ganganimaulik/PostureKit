@@ -29,6 +29,7 @@ import {
 } from '@/core'
 import { assessmentsRepo, useReferenceRanges, userMessage, type Assessment } from '@/data'
 import { useAssessmentContext } from '@/features/assessments/context'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { resultName, resultValue, resultView } from './result-text'
@@ -43,44 +44,64 @@ function blockerText(blocker: FinalizeBlocker): string {
 }
 
 function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow[] }) {
+  // Phones: two columns (the reference under the name, the status under the value), so
+  // nothing scrolls sideways.
+  const phone = useIsMobile()
   return (
     <div className="overflow-x-auto rounded-lg border">
       {/* Fixed columns, so the region tables line up with each other. */}
-      <table className="w-full min-w-[36rem] table-fixed text-sm">
+      <table className="w-full table-fixed text-sm md:min-w-[36rem]">
         <caption className="border-b bg-muted/40 px-3 py-2 text-left font-medium">{title}</caption>
-        <colgroup>
-          <col className="w-[34%]" />
-          <col className="w-[28%]" />
-          <col className="w-[24%]" />
-          <col className="w-[14%]" />
-        </colgroup>
+        {phone ? (
+          <colgroup>
+            <col className="w-[58%]" />
+            <col className="w-[42%]" />
+          </colgroup>
+        ) : (
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[28%]" />
+            <col className="w-[24%]" />
+            <col className="w-[14%]" />
+          </colgroup>
+        )}
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
             <th className="px-3 py-2 font-normal">Measurement</th>
             <th className="px-3 py-2 font-normal">Value</th>
-            <th className="px-3 py-2 font-normal">Reference</th>
-            <th className="px-3 py-2 font-normal">Status</th>
+            {!phone && <th className="px-3 py-2 font-normal">Reference</th>}
+            {!phone && <th className="px-3 py-2 font-normal">Status</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => {
-            const reference = formatRange(measurementById(row.measurementId), row.range)
+            const formatted = formatRange(measurementById(row.measurementId), row.range)
+            const reference = `${formatted ?? '—'}${row.placeholder && formatted ? ' (placeholder)' : ''}`
             return (
               <tr key={row.key} className="border-t align-top">
                 <td className="px-3 py-2">
                   <span className="block font-medium">{resultName(row)}</span>
                   <span className="block text-xs text-muted-foreground">{resultView(row)}</span>
+                  {phone && (
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Reference {reference}
+                    </span>
+                  )}
                 </td>
                 <td className={cn('px-3 py-2', row.value === null && 'text-muted-foreground')}>
                   {resultValue(row)}
+                  {phone && (
+                    <span className="mt-1 block">
+                      <StatusBadge status={row.status} />
+                    </span>
+                  )}
                 </td>
-                <td className="px-3 py-2 text-muted-foreground">
-                  {reference ?? '—'}
-                  {row.placeholder && reference ? ' (placeholder)' : ''}
-                </td>
-                <td className="px-3 py-2">
-                  <StatusBadge status={row.status} />
-                </td>
+                {!phone && <td className="px-3 py-2 text-muted-foreground">{reference}</td>}
+                {!phone && (
+                  <td className="px-3 py-2">
+                    <StatusBadge status={row.status} />
+                  </td>
+                )}
               </tr>
             )
           })}
@@ -95,7 +116,7 @@ function RightLeftTable({ rows }: { rows: readonly ResultRow[] }) {
   if (pairs.length === 0) return null
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[36rem] table-fixed text-sm">
+      <table className="w-full table-fixed text-sm md:min-w-[36rem]">
         <caption className="border-b bg-muted/40 px-3 py-2 text-left font-medium">
           Right vs left
         </caption>

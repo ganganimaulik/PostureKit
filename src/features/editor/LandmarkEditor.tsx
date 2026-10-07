@@ -488,7 +488,12 @@ export function LandmarkEditor({
             <Loupe store={store} bitmap={bitmap} viewport={viewport} container={box} />
           </EditorCanvas>
         </div>
-        {phone && <div className="shrink-0">{contextBar}</div>}
+        {/* A fixed height, so the photo doesn't resize (and move) as the text changes between taps. */}
+        {phone && (
+          <div className="h-24 shrink-0 overflow-y-auto rounded-lg [&>div]:min-h-full">
+            {contextBar}
+          </div>
+        )}
         <EditorPanel
           variant={sidePanel ? 'side' : 'sheet'}
           className={

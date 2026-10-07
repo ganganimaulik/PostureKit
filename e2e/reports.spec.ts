@@ -18,7 +18,7 @@ async function downloadPdf(page: Page, testInfo: { outputPath(name: string): str
   return file.suggestedFilename()
 }
 
-test('a finalized assessment makes, downloads, regenerates and deletes its report @wide', async ({
+test('a finalized assessment makes, downloads, regenerates and deletes its report', async ({
   page,
 }, testInfo) => {
   await finishSetup(page, 'Lakeside Physio')
@@ -63,7 +63,7 @@ test('a finalized assessment makes, downloads, regenerates and deletes its repor
   await expect(page.getByText('Finalize the assessment first')).toBeVisible()
 })
 
-test('compare two finalized assessments and make the comparison report @wide', async ({
+test('compare two finalized assessments and make the comparison report', async ({
   page,
 }, testInfo) => {
   await finishSetup(page)

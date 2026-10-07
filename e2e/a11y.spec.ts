@@ -72,7 +72,7 @@ test('screens without data', async ({ page }) => {
   await expectAccessible(page, 'not found')
 })
 
-test('an assessment from capture to report, and compare @wide', async ({ page }) => {
+test('an assessment from capture to report, and compare', async ({ page }) => {
   await finishSetup(page, 'Lakeside Physio')
   await addPatient(page, 'Meera Iyer')
   const patient = page.url()

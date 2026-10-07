@@ -7,10 +7,7 @@ import { addPatient, finishSetup } from './helpers.ts'
 
 test.use({ serviceWorkers: 'allow' })
 
-test('works offline after the first load; only app files are cached @wide', async ({
-  page,
-  context,
-}) => {
+test('works offline after the first load; only app files are cached', async ({ page, context }) => {
   await finishSetup(page, 'Lakeside Physio')
   // The service worker takes control on first install, once the app is precached.
   await expect
