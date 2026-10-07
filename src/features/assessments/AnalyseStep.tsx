@@ -13,7 +13,6 @@ import {
 import { reviewView, viewsFor, type ViewDefinition } from '@/core'
 import { useImage, useReferenceRanges, type AssessmentView } from '@/data'
 import { LandmarkEditor } from '@/features/editor/LandmarkEditor'
-import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { useAssessmentContext } from './context'
 
@@ -26,7 +25,6 @@ function ViewEditor({ definition, view }: { definition: ViewDefinition; view: Ph
   const { assessment, patient } = useAssessmentContext()
   const image = useImage(view.imageId)
   const overrides = useReferenceRanges()
-  const phone = useIsMobile()
   if (image === undefined || overrides === undefined) return <PageLoading />
   if (!image) return <p className="text-sm">The photo is missing.</p>
   return (
@@ -37,7 +35,7 @@ function ViewEditor({ definition, view }: { definition: ViewDefinition; view: Ph
       sex={patient?.sex ?? 'unspecified'}
       heightCm={patient?.heightCm ?? null}
       overrides={overrides}
-      readOnly={phone || assessment.status === 'finalized'}
+      readOnly={assessment.status === 'finalized'}
     />
   )
 }

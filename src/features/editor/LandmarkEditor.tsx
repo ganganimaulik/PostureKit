@@ -35,6 +35,7 @@ import {
 } from '@/core'
 import { userMessage, viewsRepo, type AssessmentView } from '@/data'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { mergeRerun } from '@/pose'
 import { ContextBar } from './ContextBar'
@@ -110,6 +111,7 @@ export function LandmarkEditor({
   )
   const bitmap = useImageBitmap(image)
   const sidePanel = useMediaQuery(SIDE_PANEL_QUERY)
+  const phone = useIsMobile()
   const [overlays, setOverlays] = useOverlaySettings()
   const [tool, setTool] = useState<Tool>(SELECT)
   const [highlightKey, setHighlightKey] = useState<string | null>(null)
@@ -401,8 +403,26 @@ export function LandmarkEditor({
   }
   if (bitmap === null) return <p className="text-sm">The photo couldn’t be opened.</p>
 
+  const contextBar = (
+    <ContextBar
+      store={store}
+      view={definition}
+      size={size}
+      tool={tool}
+      onTool={changeTool}
+      heightCm={heightCm}
+      readOnly={readOnly}
+    />
+  )
+
   return (
-    <div ref={root} className="grid gap-3">
+    <div
+      ref={root}
+      // Phones: the editor is one screen tall under the sticky app header (3 rem), so scrolling
+      // to it shows the toolbar, photo, selection actions and panel together.
+      style={phone ? { height: 'calc(100dvh - 4rem)' } : undefined}
+      className={cn(phone ? 'flex min-h-[32rem] scroll-mt-14 flex-col gap-2' : 'grid gap-3')}
+    >
       <EditorToolbar
         store={store}
         view={definition}
@@ -418,25 +438,20 @@ export function LandmarkEditor({
         rerunning={rerunning}
         saveState={saveState}
       />
-      <ContextBar
-        store={store}
-        view={definition}
-        size={size}
-        tool={tool}
-        onTool={changeTool}
-        heightCm={heightCm}
-        readOnly={readOnly}
-      />
+      {!phone && contextBar}
       {/* Canvas and panel fill the screen below the toolbar: side by side on desktop, the
-          panel as a sheet under the canvas on tablets and phones. */}
+          panel as a sheet under the canvas on tablets and phones. Phones put the context bar
+          (the selected point's Confirm) right under the photo, within thumb reach. */}
       <div
-        ref={area}
-        style={{ height: areaHeight ?? undefined }}
+        ref={phone ? undefined : area}
+        style={phone ? undefined : { height: areaHeight ?? undefined }}
         className={cn(
-          'min-h-[26rem] gap-3',
-          sidePanel
-            ? 'grid grid-cols-[minmax(0,1fr)_22rem] grid-rows-[minmax(0,1fr)]'
-            : 'flex flex-col',
+          'gap-3',
+          phone ? 'flex min-h-0 flex-1 flex-col gap-2' : 'min-h-[26rem]',
+          !phone &&
+            (sidePanel
+              ? 'grid grid-cols-[minmax(0,1fr)_22rem] grid-rows-[minmax(0,1fr)]'
+              : 'flex flex-col'),
         )}
       >
         <div
@@ -447,7 +462,8 @@ export function LandmarkEditor({
           aria-roledescription="landmark editor"
           className={cn(
             // touch-none: pans and pinches on the photo go to the editor, not the page.
-            'relative min-h-72 touch-none overflow-hidden rounded-lg border bg-neutral-900 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/60',
+            'relative touch-none overflow-hidden rounded-lg border bg-neutral-900 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/60',
+            phone ? 'min-h-48' : 'min-h-72',
             !sidePanel && 'flex-1',
             panMode && 'cursor-grab',
           )}
@@ -472,9 +488,12 @@ export function LandmarkEditor({
             <Loupe store={store} bitmap={bitmap} viewport={viewport} container={box} />
           </EditorCanvas>
         </div>
+        {phone && <div className="shrink-0">{contextBar}</div>}
         <EditorPanel
           variant={sidePanel ? 'side' : 'sheet'}
-          className={sidePanel ? 'min-h-0' : 'max-h-[34%] min-h-0 shrink-0'}
+          className={
+            sidePanel ? 'min-h-0' : cn('min-h-0 shrink-0', phone ? 'max-h-[30%]' : 'max-h-[34%]')
+          }
           store={store}
           view={definition}
           results={results}

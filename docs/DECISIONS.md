@@ -520,3 +520,18 @@ Short dated entries: what was decided, and why. Newest last.
   fails Vercel's own build and leaves production as it was, but one that only breaks unit or
   e2e tests goes live. Hence the working rule: push to `main` only after `npm run check` and the
   relevant e2e tests pass.
+
+## 2026-10-07 · Phones edit landmarks
+
+- **Phones edit landmarks** (requested; supersedes "Phones are read-only" under M4 and departs
+  from SPEC §5.2 "phone (capture and read-only)"): clinicians couldn't confirm points on a
+  phone. Only finalized assessments are read-only now.
+- **Phone-first editor layout** (< 768 px): the editor is one screen tall under the sticky
+  header (`100dvh - 4rem`, at least 32 rem), not sized by `useFillHeight`. The toolbar is one
+  row that scrolls sideways, with shorter visible labels (Guided, Confirm AI, icon-only
+  Overlays, Tools and Re-run AI); accessible names are unchanged. The context bar (the selected
+  point's Confirm and Remove, 44 px tall) sits under the photo, within thumb reach, and drops
+  the keyboard hint. The panel sheet takes at most 30 % of the height.
+- **sr-only inside a scroll box:** sr-only is `position: absolute`, so the hidden labels escaped
+  the toolbar's horizontal scroll and widened the page (mobile browsers then zoom out). The
+  toolbar is `relative` to contain them.

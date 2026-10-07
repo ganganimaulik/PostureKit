@@ -97,7 +97,13 @@ export function EditorToolbar({
   )
 
   return (
-    <div role="toolbar" aria-label="Editor tools" className="flex flex-wrap items-center gap-1.5">
+    <div
+      role="toolbar"
+      aria-label="Editor tools"
+      // Phones: one row that scrolls sideways, so the photo keeps the height. `relative` keeps
+      // the labels hidden with sr-only (absolute) inside the scroll box, or they widen the page.
+      className="relative flex items-center gap-1.5 max-md:-mx-1 max-md:overflow-x-auto max-md:px-1 max-md:py-0.5 max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0"
+    >
       <Button
         variant="outline"
         size="icon-sm"
@@ -141,7 +147,7 @@ export function EditorToolbar({
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
           <Layers aria-hidden />
-          Overlays
+          <span className="max-md:sr-only">Overlays</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-52">
           {overlayKeys.map((key) => (
@@ -160,7 +166,7 @@ export function EditorToolbar({
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
               <Ruler aria-hidden />
-              Tools
+              <span className="max-md:sr-only">Tools</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-64">
               <DropdownMenuGroup>
@@ -228,18 +234,19 @@ export function EditorToolbar({
               onClick={() => onTool({ kind: 'guided', steps: guidedSteps, index: 0 })}
             >
               <Crosshair aria-hidden />
-              Guided placement ({guidedSteps.length})
+              Guided<span className="max-md:sr-only"> placement</span> ({guidedSteps.length})
             </Button>
           )}
           {aiToConfirm > 0 && (
             <Button variant="outline" size="sm" onClick={() => store.getState().confirmAllAi()}>
               <CheckCheck aria-hidden />
-              Confirm all AI points ({aiToConfirm})
+              Confirm<span className="max-md:sr-only"> all</span> AI
+              <span className="max-md:sr-only"> points</span> ({aiToConfirm})
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onRerun} disabled={rerunning}>
             <RefreshCw aria-hidden className={rerunning ? 'animate-spin' : undefined} />
-            Re-run AI
+            <span className="max-md:sr-only">Re-run AI</span>
           </Button>
         </>
       )}

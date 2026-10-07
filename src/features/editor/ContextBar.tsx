@@ -222,9 +222,18 @@ export function ContextBar({
         return (
           <Bar>
             <span className="text-muted-foreground">
-              {readOnly
-                ? 'Editing landmarks needs a tablet or computer. You can zoom and check them here.'
-                : 'Drag a point to move it, or tap it to select it. Keyboard: Tab picks a point, the arrow keys nudge it (Shift: 10 px), Enter confirms it.'}
+              {readOnly ? (
+                'This assessment is finalized. You can zoom and check the landmarks here.'
+              ) : (
+                <>
+                  Drag a point to move it, or tap it to select and confirm it.
+                  <span className="max-md:hidden">
+                    {' '}
+                    Keyboard: Tab picks a point, the arrow keys nudge it (Shift: 10 px), Enter
+                    confirms it.
+                  </span>
+                </>
+              )}
             </span>
           </Bar>
         )
@@ -238,13 +247,22 @@ export function ContextBar({
             {def?.hint && <span className="block text-xs text-muted-foreground">{def.hint}</span>}
           </span>
           {!readOnly && !selected.confirmed && (
-            <Button size="sm" onClick={() => store.getState().confirm(selectedId)}>
+            <Button
+              size="sm"
+              className="max-md:h-11 max-md:px-4"
+              onClick={() => store.getState().confirm(selectedId)}
+            >
               <Check aria-hidden />
               Confirm
             </Button>
           )}
           {!readOnly && def && !def.required && (
-            <Button variant="outline" size="sm" onClick={() => store.getState().remove(selectedId)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:h-11"
+              onClick={() => store.getState().remove(selectedId)}
+            >
               <Trash2 aria-hidden />
               Remove
             </Button>

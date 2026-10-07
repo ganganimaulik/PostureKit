@@ -213,12 +213,20 @@ test('place and remove an optional landmark @wide', async ({ page }) => {
   )
 })
 
-test('phones show the landmarks read-only @phone', async ({ page }) => {
+test('phones edit landmarks, with Confirm under the photo @phone', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
-  await expect(page.getByText('Editing landmarks needs a tablet or computer.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Confirm all AI points/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm all AI points (8)' })).toBeVisible()
   await showLandmarks(page)
   await expect(row(page, 'Right ear lobule')).toContainText('AI 95 % · to review')
-  await expect(page.getByRole('button', { name: 'Confirm Right ear lobule' })).toHaveCount(0)
+  // Selecting a point shows its Confirm right under the photo, on screen.
+  await row(page, 'Right ear lobule')
+    .getByRole('button', { name: /^Right ear lobule/ })
+    .click()
+  const confirm = page.getByRole('button', { name: 'Confirm', exact: true })
+  await expect(confirm).toBeInViewport()
+  const photo = (await canvas(page).boundingBox())!
+  expect((await confirm.boundingBox())!.y).toBeGreaterThan(photo.y + photo.height)
+  await confirm.click()
+  await expect(row(page, 'Right ear lobule')).toContainText('confirmed')
 })
