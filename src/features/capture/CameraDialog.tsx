@@ -132,7 +132,13 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
               }}
             />
           )}
-          {view && !error && <Silhouette kind={view.kind} protocol={protocol} />}
+          {view && !error && (
+            <Silhouette
+              kind={view.kind}
+              protocol={protocol}
+              facing={view.defaultAnteriorSign ?? 1}
+            />
+          )}
           {countdown !== null && (
             <output className="absolute inset-0 grid place-items-center text-8xl font-semibold drop-shadow-lg">
               {countdown}

@@ -4,7 +4,16 @@ import type { Protocol, ViewKind } from '@/core'
  * Static framing guide over the camera preview (docs/SPEC.md §6; no live AI in the MVP). A dark
  * under-stroke keeps the white outline visible on any background.
  */
-export function Silhouette({ kind, protocol }: { kind: ViewKind; protocol: Protocol }) {
+export function Silhouette({
+  kind,
+  protocol,
+  facing = 1,
+}: {
+  kind: ViewKind
+  protocol: Protocol
+  /** Side views: 1 if the patient faces image-right, -1 if image-left (mirrors the drawing). */
+  facing?: 1 | -1
+}) {
   const shapes =
     protocol === 'sitting' ? (
       <Sitting />
@@ -17,6 +26,8 @@ export function Silhouette({ kind, protocol }: { kind: ViewKind; protocol: Proto
     )
   const viewBox =
     protocol === 'sitting' ? '0 0 100 75' : kind === 'feet' ? '0 0 80 100' : '0 0 60 100'
+  const width = protocol === 'sitting' ? 100 : kind === 'feet' ? 80 : 60
+  const mirror = facing === -1 && (kind === 'side' || protocol === 'sitting')
   return (
     <svg
       viewBox={viewBox}
@@ -24,7 +35,12 @@ export function Silhouette({ kind, protocol }: { kind: ViewKind; protocol: Proto
       className="pointer-events-none absolute inset-0 h-full w-full"
       aria-hidden
     >
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        transform={mirror ? `translate(${width} 0) scale(-1 1)` : undefined}
+      >
         <g stroke="rgb(0 0 0 / 0.45)" strokeWidth={1.4}>
           {shapes}
         </g>
