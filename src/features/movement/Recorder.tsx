@@ -1,24 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import type { Side } from '@/core'
 import { Button } from '@/components/ui/button'
-import { guardStorage, movementsRepo, userMessage, type MovementFrame } from '@/data'
-import { loadPoseEstimator } from '@/pose'
+import { userMessage } from '@/data'
 import { useCamera, CAMERA_ERRORS, hasCameraFrame } from '../capture/use-camera'
-import { measure } from './analysis'
-
-const limit = 30000
-const interval = 1000 / 15
-type Sample = { ms: number; image: Blob }
-
-function jpeg(canvas: HTMLCanvasElement) {
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Frame encoding failed.'))),
-      'image/jpeg',
-      0.82,
-    ),
-  )
-}
+import { analyseMovement, frameCanvas, interval, jpeg, limit, type Sample } from './process'
 
 export function Recorder({
   patientId,
@@ -35,13 +20,13 @@ export function Recorder({
   const [error, setError] = useState('')
   const camera = useCamera(stage === 'ready' || stage === 'recording', video, device || undefined)
   const { stream } = camera
-  const session = useRef<{ stop: boolean; cancel: boolean } | null>(null)
+  const session = useRef<{ stop: boolean; controller: AbortController } | null>(null)
   useEffect(() => {
     if (video.current) video.current.srcObject = stream
   }, [stream])
   useEffect(
     () => () => {
-      if (session.current) session.current.cancel = true
+      if (session.current) session.current.controller.abort()
     },
     [],
   )
@@ -49,20 +34,17 @@ export function Recorder({
   async function record() {
     const source = video.current
     if (!source || !stream || !camera.ready) return
-    const job = { stop: false, cancel: false }
+    const job = { stop: false, controller: new AbortController() }
     session.current = job
     setStage('recording')
     setError('')
     setProgress('0.0 s')
-    const canvas = document.createElement('canvas')
-    const scale = Math.min(1, 800 / Math.max(source.videoWidth, source.videoHeight))
-    canvas.width = Math.round(source.videoWidth * scale)
-    canvas.height = Math.round(source.videoHeight * scale)
+    const canvas = frameCanvas(source)
     const samples: Sample[] = []
     try {
       const ctx = canvas.getContext('2d')!
       const start = performance.now()
-      while (!job.stop && !job.cancel) {
+      while (!job.stop && !job.controller.signal.aborted) {
         const ms = performance.now() - start
         if (ms >= limit) break
         if (!hasCameraFrame(source, stream))
@@ -74,48 +56,21 @@ export function Recorder({
           setTimeout(resolve, Math.max(0, start + ms + interval - performance.now())),
         )
       }
-      if (job.cancel) return
+      if (job.controller.signal.aborted) return
       if (samples.length < 2) throw new Error('Recording too short. Try again.')
       setStage('processing')
-      setProgress('Loading pose model…')
-      const estimator = await loadPoseEstimator()
-      const frames: MovementFrame[] = []
-      let endByte = 0
-      for (const { ms, image } of samples) {
-        if (job.cancel) return
-        const bitmap = await createImageBitmap(image)
-        try {
-          const poses = await estimator.detectImage(bitmap, {
-            movementMs: ms,
-            view: side === 'L' ? 'squat_left' : 'squat_right',
-          })
-          endByte += image.size
-          frames.push({ ms, endByte, pose: measure(poses, side) })
-        } finally {
-          bitmap.close()
-        }
-        setProgress(`Analysing frame ${frames.length} of ${samples.length}…`)
-      }
-      if (job.cancel) return
-      setStage('saving')
-      setProgress('Saving on this device…')
-      const id = await guardStorage(() =>
-        movementsRepo.save({
-          patientId,
-          side,
-          model: estimator.model,
-          width: canvas.width,
-          height: canvas.height,
-          media: new Blob(
-            samples.map((s) => s.image),
-            { type: 'video/x-motion-jpeg' },
-          ),
-          frames,
-        }),
-      )
-      if (!job.cancel) onClose(id)
+      const id = await analyseMovement({
+        patientId,
+        side,
+        canvas,
+        samples,
+        signal: job.controller.signal,
+        setProgress,
+        onSaving: () => setStage('saving'),
+      })
+      if (!job.controller.signal.aborted) onClose(id)
     } catch (cause) {
-      if (job.cancel) return
+      if (job.controller.signal.aborted) return
       setError(cause instanceof Error ? cause.message : userMessage(cause))
       setStage('ready')
       setProgress('')
@@ -200,7 +155,7 @@ export function Recorder({
           <Button
             variant="outline"
             onClick={() => {
-              if (session.current) session.current.cancel = true
+              if (session.current) session.current.controller.abort()
               onClose()
             }}
           >

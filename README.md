@@ -18,7 +18,13 @@ Status: [docs/PROGRESS.md](docs/PROGRESS.md). Decisions and deviations from the 
 
 ## Dynamic movement analysis
 
-Open a patient and choose **Dynamic movement → Record squat**. Select the side closest to the
+Open a patient and choose **Dynamic movement → Record squat** or **Upload video**. For an
+existing video, select a file your browser can play and seek through. Preview the movement,
+set the start and end in seconds or use the playhead, then choose **Analyse video**. Select
+0.5 to 30 seconds from any part of the file. Processing stays on this device. Only the sampled
+frames of the selected clip are saved, without audio or the original file.
+
+For both camera and upload, select the side closest to the
 camera. Keep one person in view from shoulder to feet and pause upright before and after each
 squat. Each recording is a separate visit, saved locally and included in backups. The camera
 captures up to 30 seconds of silent JPEG frames at a target of 15 fps. Pose estimation runs

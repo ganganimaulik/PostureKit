@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Link, useParams } from 'react-router'
-import { Video } from 'lucide-react'
+import { Video, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { PageHeader } from '@/components/PageHeader'
@@ -9,6 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { movementsRepo, useMovements, usePatient, userMessage } from '@/data'
 import { visitLabel } from './analysis'
 import { Recorder } from './Recorder'
+import { VideoUpload } from './VideoUpload'
 import { Review } from './Review'
 
 export function MovementPage() {
@@ -22,7 +23,12 @@ export function MovementPage() {
 function Workspace({ patientId, name }: { patientId: string; name: string }) {
   const visits = useMovements(patientId)
   const [selected, setSelected] = useState('')
-  const [recording, setRecording] = useState(false)
+  const [source, setSource] = useState<'camera' | File | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  function close(id?: string) {
+    if (id) setSelected(id)
+    setSource(null)
+  }
   const current = visits?.find((v) => v.id === selected) ?? visits?.[0]
   async function remove() {
     if (!current || !window.confirm('Permanently delete this recording and its movement analysis?'))
@@ -34,10 +40,28 @@ function Workspace({ patientId, name }: { patientId: string; name: string }) {
     }
   }
   const start = (
-    <Button onClick={() => setRecording(true)}>
-      <Video aria-hidden />
-      Record squat
-    </Button>
+    <div className="flex flex-wrap justify-center gap-2">
+      <Button onClick={() => setSource('camera')}>
+        <Video aria-hidden />
+        Record squat
+      </Button>
+      <Button variant="outline" onClick={() => input.current?.click()}>
+        <Upload aria-hidden />
+        Upload video
+      </Button>
+      <input
+        ref={input}
+        hidden
+        type="file"
+        aria-label="Squat video"
+        accept="video/*,.mov,.mp4,.webm,.m4v"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) setSource(file)
+        }}
+      />
+    </div>
   )
   return (
     <>
@@ -45,7 +69,7 @@ function Workspace({ patientId, name }: { patientId: string; name: string }) {
         title="Dynamic movement analysis"
         description={name + ' · Side-view squat'}
         actions={
-          !recording && (
+          !source && (
             <>
               <Link
                 className={buttonVariants({ variant: 'outline' })}
@@ -58,22 +82,18 @@ function Workspace({ patientId, name }: { patientId: string; name: string }) {
           )
         }
       />
-      {recording ? (
-        <Recorder
-          patientId={patientId}
-          onClose={(id) => {
-            if (id) setSelected(id)
-            setRecording(false)
-          }}
-        />
+      {source === 'camera' ? (
+        <Recorder patientId={patientId} onClose={close} />
+      ) : source ? (
+        <VideoUpload patientId={patientId} file={source} onClose={close} />
       ) : !visits ? (
         <PageLoading />
       ) : !current ? (
         <div className="space-y-3 rounded-xl border border-dashed px-5 py-14 text-center">
-          <h2 className="text-lg font-semibold">Record your first set</h2>
+          <h2 className="text-lg font-semibold">Add your first set</h2>
           <p className="mx-auto max-w-md text-sm text-muted-foreground">
-            Capture one or more squats to review phases, trace hip and knee angles, and compare
-            repetitions across visits.
+            Record or upload one or more squats to review phases, trace hip and knee angles, and
+            compare repetitions across visits.
           </p>
           {start}
         </div>
