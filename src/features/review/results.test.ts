@@ -41,17 +41,21 @@ describe('review results', () => {
   it('rates a draft live and stores the same in the snapshot', () => {
     const results = evaluate('standing', [view({ landmarks: ears })], {
       sex: 'female',
-      overrides: [],
+      overrides: [{ measurementId: 'head_tilt', sex: 'any', normalMax: 2, borderlineMax: 4 }],
     })
     const head = liveRows(results).find((r) => r.key === 'head_tilt')
-    expect(head).toMatchObject({ status: 'borderline', range: { normalMax: 2 }, placeholder: true })
+    expect(head).toMatchObject({
+      status: 'borderline',
+      range: { normalMax: 2 },
+      placeholder: false,
+    })
     expect(head?.value).toBeCloseTo(2.862, 3)
 
     const snapshot = toSnapshot(results)
     expect(snapshot.head_tilt).toEqual({
       value: head?.value,
       status: 'borderline',
-      range: { normalMax: 2, borderlineMax: 4, sex: 'any', origin: 'default' },
+      range: { normalMax: 2, borderlineMax: 4, sex: 'any', origin: 'clinic' },
     })
     expect(snapshot.cva_r).toEqual({ value: null, status: 'unrated', range: expect.any(Object) })
 
@@ -62,6 +66,25 @@ describe('review results', () => {
       range: { normalMax: 2, borderlineMax: 4 },
     })
     expect(stored.map((r) => r.key)).toEqual(results.map((r) => r.key))
+  })
+
+  it('preserves historical default ratings while a new draft uses the current ranges', () => {
+    const historical = snapshotRows('standing', {
+      head_tilt: {
+        value: 2.9,
+        status: 'borderline',
+        range: { normalMax: 2, borderlineMax: 4, sex: 'any', origin: 'default' },
+      },
+    })
+    expect(historical[0]).toMatchObject({
+      status: 'borderline',
+      range: { normalMax: 2, borderlineMax: 4 },
+    })
+    const current = evaluate('standing', [view({ landmarks: ears })], {
+      sex: 'female',
+      overrides: [],
+    })
+    expect(toSnapshot(current).head_tilt).toMatchObject({ status: 'unrated', range: null })
   })
 
   it('keeps a secondary value in the snapshot', () => {

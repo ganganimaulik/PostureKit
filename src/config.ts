@@ -6,7 +6,7 @@ export const APP_NAME = 'PostureKit'
  * Stored with every finalized result snapshot. Bump it whenever a measurement formula,
  * estimator constant or evaluation rule changes (docs/SPEC.md §8.0).
  */
-export const ALGORITHM_VERSION = 'posture-2026.10'
+export const ALGORITHM_VERSION = 'posture-2026.12'
 
 export type PoseEstimatorKind = 'mediapipe' | 'fake'
 

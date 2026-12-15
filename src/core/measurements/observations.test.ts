@@ -25,16 +25,23 @@ function result(
 const evaluate = (
   results: MeasurementResult[],
   sex: Sex = 'unspecified',
-  overrides: ReferenceRange[] = [],
+  overrides: ReferenceRange[] = [
+    { measurementId: 'head_tilt', sex: 'any', normalMax: 2 },
+    { measurementId: 'shoulder_level_ant', sex: 'any', normalMax: 2 },
+    { measurementId: 'q_angle', sex: 'male', normalMin: 12, normalMax: 15 },
+    { measurementId: 'knee_sagittal', sex: 'any', normalMin: -5, normalMax: 5 },
+    { measurementId: 'calcaneal_vertical', sex: 'any', normalMin: 3, normalMax: 9 },
+    { measurementId: 'trunk_shift_ant', sex: 'any', normalMax: 2 },
+  ],
 ): EvaluatedResult[] => evaluateResults(results, { sex, overrides })
 
 const sentence = (r: MeasurementResult, sex?: Sex, overrides?: ReferenceRange[]) =>
   observationFor(evaluate([r], sex, overrides)[0] as EvaluatedResult)
 
 describe('observationFor', () => {
-  it('matches the examples in docs/SPEC.md §8.5', () => {
+  it('describes a screening result and a clinic-defined shoulder limit', () => {
     expect(sentence(result('cva', 'R', 'lateral_right', 42.3))).toBe(
-      'Forward head posture (right side view): CVA 42.3° (reference ≥ 50°).',
+      'Below CVA screening threshold (right side view): CVA 42.3° (reference ≥ 50°).',
     )
     expect(sentence(result('shoulder_level_ant', null, 'anterior', 2.9))).toBe(
       'Shoulders (front view): right side lower by 2.9°.',
@@ -61,7 +68,7 @@ describe('observationFor', () => {
       'Trunk shift (front view): 2.5° to the left (reference ≤ 2°).',
     )
     expect(sentence(result('sit_cva', 'L', 'sit_left', 44))).toBe(
-      'Forward head posture (left side view): CVA 44.0° (reference ≥ 50°).',
+      'Below CVA screening threshold (left side view): CVA 44.0° (reference ≥ 50°).',
     )
     expect(sentence(result('viewing_distance', 'R', 'sit_right', 40))).toBe(
       'Viewing distance (right side view): 40.0 cm (reference 50–100 cm).',
@@ -109,8 +116,8 @@ describe('generateObservations', () => {
     ])
     expect(generateObservations(results)).toEqual([
       'Head (front view): left side lower by 3.0°.',
-      'Forward head posture (right side view): CVA 49.0° (reference ≥ 50°).',
-      'Forward head posture (left side view): CVA 40.0° (reference ≥ 50°).',
+      'Below CVA screening threshold (right side view): CVA 49.0° (reference ≥ 50°).',
+      'Below CVA screening threshold (left side view): CVA 40.0° (reference ≥ 50°).',
       'Right calcaneal angle (heel close-up): 14.0° eversion (reference 3–9° eversion).',
       'Left calcaneal angle (heel close-up): 15.0° eversion (reference 3–9° eversion).',
     ])

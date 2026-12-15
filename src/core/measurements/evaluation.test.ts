@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_RANGES } from './defaults'
+import { CLINIC_RANGE_EVIDENCE, DEFAULT_RANGES } from './defaults'
 import { evaluateResults, rangeProblems, rate, resolveRange } from './evaluation'
-import { getMeasurement, measurementById } from './registry'
+import { MEASUREMENTS, getMeasurement, measurementById } from './registry'
 import type { MeasurementResult, ReferenceRange } from './types'
 
 const statusOf = (id: string, value: number | null) => {
@@ -22,61 +22,43 @@ describe('default ranges', () => {
     }
   })
 
-  it('has no default for clinic-defined measurements', () => {
-    const clinicDefined = [
-      'rearfoot',
-      'shoulder_angle',
-      'pelvic_tilt',
-      'plumb_sag_tragus',
-      'plumb_sag_hh',
-      'plumb_sag_gt',
-      'plumb_sag_lfe',
-      'plumb_ant_head',
-      'plumb_ant_shoulders',
-      'plumb_ant_pelvis',
-      'plumb_post_c7',
-      'plumb_post_shoulders',
-      'plumb_post_pelvis',
-    ]
-    for (const id of clinicDefined) {
-      expect(
-        DEFAULT_RANGES.some((r) => r.measurementId === id),
-        id,
-      ).toBe(false)
+  it('documents every measurement exactly once and never scores a clinic-only value', () => {
+    expect(
+      [...Object.keys(CLINIC_RANGE_EVIDENCE), ...DEFAULT_RANGES.map((r) => r.measurementId)].sort(),
+    ).toEqual(MEASUREMENTS.map((m) => m.id).sort())
+    for (const [id, evidence] of Object.entries(CLINIC_RANGE_EVIDENCE)) {
+      expect(evidence?.url).toMatch(/^https:/)
       expect(statusOf(id, 5)).toBe('unrated')
+      for (const sex of ['male', 'female', 'unspecified', 'other'] as const)
+        expect(resolveRange(id, sex)).toBeNull()
+    }
+    for (const r of DEFAULT_RANGES) {
+      expect(r.validated).toBe(true)
+      expect(r.sourceUrl).toMatch(/^https:/)
+      expect(r.sex).toBe('any')
     }
   })
 
-  it('marks exactly the cited ranges as validated', () => {
-    const validated = DEFAULT_RANGES.filter((r) => r.validated).map(
-      (r) => `${r.measurementId}:${r.sex}`,
-    )
-    expect(validated.sort()).toEqual(
-      [
-        'q_angle:male',
-        'q_angle:female',
-        'q_angle:any',
-        'cva:any',
-        'sit_cva:any',
-        'trunk_thigh:any',
-        'elbow_angle:any',
-        'viewing_angle:any',
-        'viewing_distance:any',
-      ].sort(),
-    )
+  it.each([
+    ['trunk_thigh', 90, 120],
+    ['knee_angle', 90, 130],
+    ['trunk_incline', 0, 30],
+    ['elbow_angle', 90, 120],
+    ['viewing_angle', 15, 20],
+    ['viewing_distance', 50, 100],
+  ] as const)('includes both limits for %s', (id, lo, hi) => {
+    expect(statusOf(id, lo)).toBe('normal')
+    expect(statusOf(id, hi)).toBe('normal')
+    expect(statusOf(id, lo - 0.1)).toBe('abnormal')
+    expect(statusOf(id, hi + 0.1)).toBe('abnormal')
   })
 })
 
 describe('resolveRange', () => {
-  it('uses sex-specific defaults, and `any` for other and unspecified sex', () => {
-    expect(resolveRange('q_angle', 'male')?.range).toMatchObject({ normalMin: 12, normalMax: 15 })
-    expect(resolveRange('q_angle', 'female')?.range).toMatchObject({ normalMin: 13, normalMax: 18 })
-    expect(resolveRange('q_angle', 'other')?.range).toMatchObject({ normalMin: 12, normalMax: 18 })
-    expect(resolveRange('q_angle', 'unspecified')?.range.sex).toBe('any')
-    expect(resolveRange('cva', 'female')?.range.sex).toBe('any')
-    expect(resolveRange('cva', 'male')).toMatchObject({ origin: 'default', validated: true })
-    expect(resolveRange('head_tilt', 'male')).toMatchObject({ origin: 'default', validated: false })
-    expect(resolveRange('rearfoot', 'male')).toBeNull()
+  it('uses the general target unless overridden for that sex', () => {
+    const overrides: ReferenceRange[] = [{ measurementId: 'cva', sex: 'male', normalMin: 45 }]
+    expect(resolveRange('cva', 'male', overrides)?.range.normalMin).toBe(45)
+    expect(resolveRange('cva', 'female', overrides)?.range.normalMin).toBe(50)
   })
 
   it('a clinic row replaces the default in its cell; sex-specific cells beat any', () => {
@@ -90,8 +72,7 @@ describe('resolveRange', () => {
       validated: true,
       range: { normalMin: 10 },
     })
-    // The female cell still has its default.
-    expect(resolveRange('q_angle', 'female', overrides)?.range).toMatchObject({ normalMin: 13 })
+    expect(resolveRange('q_angle', 'female', overrides)?.range).toMatchObject({ normalMin: 11 })
     expect(resolveRange('q_angle', 'other', overrides)?.range).toMatchObject({
       normalMin: 11,
       note: 'Clinic',
@@ -101,36 +82,25 @@ describe('resolveRange', () => {
 })
 
 describe('rate', () => {
-  it('CVA: normal ≥ 50, borderline 48–50, abnormal < 48, on the displayed value', () => {
-    expect(statusOf('cva', 50)).toBe('normal')
-    expect(statusOf('cva', 49.96)).toBe('normal') // shows as 50.0°
-    expect(statusOf('cva', 49.94)).toBe('borderline') // shows as 49.9°
-    expect(statusOf('cva', 48)).toBe('borderline')
-    expect(statusOf('cva', 47.9)).toBe('abnormal')
-    expect(statusOf('cva', 75)).toBe('normal')
-  })
+  it.each(['cva', 'sit_cva'])(
+    'screens %s below 50 on the displayed value without a borderline band',
+    (id) => {
+      expect(statusOf(id, 50)).toBe('normal')
+      expect(statusOf(id, 49.96)).toBe('normal')
+      expect(statusOf(id, 49.94)).toBe('abnormal')
+      expect(statusOf(id, 48)).toBe('abnormal')
+    },
+  )
 
-  it('symmetric measurements rate abs(value)', () => {
-    expect(statusOf('head_tilt', -2)).toBe('normal')
-    expect(statusOf('head_tilt', -2.04)).toBe('normal')
-    expect(statusOf('head_tilt', 3)).toBe('borderline')
-    expect(statusOf('head_tilt', -4)).toBe('borderline')
-    expect(statusOf('head_tilt', -4.1)).toBe('abnormal')
-    expect(statusOf('trunk_shift_ant', 2.5)).toBe('abnormal') // no borderline band
-    expect(statusOf('thigh_angle', -9.9)).toBe('normal')
-    expect(statusOf('thigh_angle', 10.1)).toBe('abnormal')
-  })
-
-  it('signed ranges with borderline bands on one or both sides', () => {
-    expect(statusOf('knee_sagittal', 5)).toBe('normal')
-    expect(statusOf('knee_sagittal', 7)).toBe('borderline')
-    expect(statusOf('knee_sagittal', -7)).toBe('borderline')
-    expect(statusOf('knee_sagittal', 10.5)).toBe('abnormal')
-    expect(statusOf('trunk_incline', -5)).toBe('borderline')
-    expect(statusOf('trunk_incline', 31)).toBe('abnormal')
-    expect(statusOf('calcaneal_vertical', 1)).toBe('borderline')
-    expect(statusOf('calcaneal_vertical', -1)).toBe('abnormal')
-    expect(statusOf('q_angle', 16)).toBe('normal') // any: 12–18
+  it('applies clinic borderline bands to magnitudes and signed values', () => {
+    const symmetric = { normalMax: 2, borderlineMax: 4 }
+    expect(rate(-2.04, symmetric, true)).toBe('normal')
+    expect(rate(-4, symmetric, true)).toBe('borderline')
+    expect(rate(-4.1, symmetric, true)).toBe('abnormal')
+    const signed = { normalMin: -5, normalMax: 5, borderlineMin: -10, borderlineMax: 10 }
+    expect(rate(-7, signed, false)).toBe('borderline')
+    expect(rate(7, signed, false)).toBe('borderline')
+    expect(rate(10.5, signed, false)).toBe('abnormal')
   })
 
   it('is unrated without a value, a range, or any normal bound', () => {
@@ -163,8 +133,9 @@ describe('evaluateResults', () => {
     ]
     const [q, cva] = evaluateResults(results, { sex: 'male' })
     expect(q).toMatchObject({
-      status: 'abnormal',
-      range: { origin: 'default', range: { sex: 'male' } },
+      status: 'unrated',
+      value: 16,
+      range: null,
     })
     expect(cva).toMatchObject({
       status: 'unrated',

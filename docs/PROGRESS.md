@@ -127,3 +127,8 @@ loads with the analyse step (126 kB gzipped).
 - [x] README (local setup, tests, Vercel deploy, using it in a clinic)
 - [x] E2E happy paths for both protocols in CI, plus offline and accessibility specs
 - [x] Deployed: https://posturekit.vercel.app (Vercel; every push to `main` deploys)
+
+## 2026-12-16 · Reference ranges
+
+- [x] [Reviewed all 39 measurements](REFERENCE_RANGES.md), added linked evidence to Settings,
+      removed placeholder ratings and tested the new thresholds and clinic fallback.

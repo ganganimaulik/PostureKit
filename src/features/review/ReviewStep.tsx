@@ -51,10 +51,10 @@ function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow
           </colgroup>
         ) : (
           <colgroup>
-            <col className="w-[34%]" />
-            <col className="w-[28%]" />
-            <col className="w-[24%]" />
-            <col className="w-[14%]" />
+            <col className="w-[31%]" />
+            <col className="w-[25%]" />
+            <col className="w-[21%]" />
+            <col className="w-[23%]" />
           </colgroup>
         )}
         <thead className="text-left text-xs text-muted-foreground">
@@ -341,7 +341,7 @@ export function ReviewStep() {
               <p className="text-xs text-muted-foreground">
                 {edited
                   ? 'Edited by you. Results changes no longer update this text.'
-                  : 'Written from the borderline and abnormal results, head to foot. Edit freely.'}
+                  : 'Written from the borderline and out-of-range results, head to foot. Edit freely.'}
               </p>
               <Textarea
                 id={observationsId}

@@ -86,6 +86,11 @@ test('review, finalize and reopen; the dashboard and trends follow', async ({ pa
 test('edit and reset a reference range', async ({ page }) => {
   await finishSetup(page)
   await page.goto('/settings/ranges')
+  await expect(page.getByRole('link', { name: 'View source', exact: true })).toHaveAttribute(
+    'href',
+    /PMC11012400/,
+  )
+  await expect(page.getByText(/Standing Q-angle averages/)).toBeVisible()
   await expect(
     page.getByText('Default reference values come from published literature and guidelines.'),
   ).toBeVisible()

@@ -22,9 +22,9 @@ import { snapshotRows, type ResultRow } from '@/features/review/results'
 import { ageInYears, formatDate, sexLabel } from '@/lib/format'
 
 export const STATUS_LABEL: Readonly<Record<Status, string>> = {
-  normal: 'Normal',
+  normal: 'In range',
   borderline: 'Borderline',
-  abnormal: 'Abnormal',
+  abnormal: 'Out of range',
   unrated: 'Unrated',
 }
 

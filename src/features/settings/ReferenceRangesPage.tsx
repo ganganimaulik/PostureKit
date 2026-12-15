@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   POSTURES,
   DEFAULT_RANGES,
+  CLINIC_RANGE_EVIDENCE,
   formatRange,
   measurementsFor,
   REGIONS,
@@ -41,6 +42,7 @@ function MeasurementRanges({
   clinic: readonly StoredReferenceRange[]
   onEdit: () => void
 }) {
+  const evidence = CLINIC_RANGE_EVIDENCE[def.id]
   const cells = SEX_CELLS.flatMap((cell) => {
     const clinicRow = clinic.find((r) => r.measurementId === def.id && r.sex === cell.sex)
     const defaultRow = DEFAULT_RANGES.find((r) => r.measurementId === def.id && r.sex === cell.sex)
@@ -83,7 +85,15 @@ function MeasurementRanges({
                 )}
                 {!clinicRow && defaultRow && (
                   <span className="basis-full text-xs text-muted-foreground">
-                    {defaultRow.sourceNote}
+                    {defaultRow.sourceNote}{' '}
+                    <a
+                      className="underline"
+                      href={defaultRow.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View source
+                    </a>
                   </span>
                 )}
               </dd>
@@ -91,6 +101,14 @@ function MeasurementRanges({
           )
         })}
       </dl>
+      {evidence && (
+        <p className="text-xs text-muted-foreground">
+          {evidence.note}{' '}
+          <a className="underline" href={evidence.url} target="_blank" rel="noopener noreferrer">
+            View study or guidance
+          </a>
+        </p>
+      )}
     </li>
   )
 }
@@ -147,8 +165,9 @@ export function ReferenceRangesPage() {
         </AlertDescription>
       </Alert>
       <p className="text-sm text-muted-foreground">
-        A range you set replaces the default for every assessment from now on; finalized assessments
-        keep the ranges they were rated with. Placeholder defaults have no validated source yet.
+        Defaults are adult screening criteria and workstation targets. A result outside a range does
+        not establish a diagnosis. Measurements without a matching cutoff stay unrated until you set
+        a range. Changes apply to drafts. Finalized assessments keep their original ratings.
       </p>
       <Tabs defaultValue="standing">
         <TabsList>

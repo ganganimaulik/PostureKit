@@ -61,7 +61,7 @@ export function AssessmentReport({ model }: { model: ReportModel }) {
           {model.summary.length > 0 ? (
             <Bullets items={model.summary} />
           ) : (
-            <Text>No borderline or abnormal findings.</Text>
+            <Text>No observations recorded.</Text>
           )}
           {model.notAssessed.length > 0 ? (
             <Text style={[styles.small, { marginTop: 4 }]}>

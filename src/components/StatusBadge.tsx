@@ -7,7 +7,7 @@ const STATUS: Readonly<
   Record<Status, { label: string; className: string; icon: typeof CircleCheck }>
 > = {
   normal: {
-    label: 'Normal',
+    label: 'In range',
     className: 'border-emerald-300 bg-emerald-50 text-emerald-900',
     icon: CircleCheck,
   },
@@ -17,7 +17,7 @@ const STATUS: Readonly<
     icon: TriangleAlert,
   },
   abnormal: {
-    label: 'Abnormal',
+    label: 'Out of range',
     className: 'border-red-300 bg-red-50 text-red-900',
     icon: CircleX,
   },

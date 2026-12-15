@@ -36,10 +36,9 @@ export function observationFor(result: EvaluatedResult, protocol?: Protocol): st
       return `${style.subject} (${view}): ${direction} by ${formatMagnitude(def, value)}${cm}.`
     }
     case 'cva': {
-      // "Forward head posture (right side view): CVA 42.3° (reference ≥ 50°)."
       const min = result.range?.range.normalMin
       if (min !== undefined && round1(value) < min) {
-        return `Forward head posture (${view}): ${style.subject} ${formatMagnitude(def, value)}${referenceText}.`
+        return `Below CVA screening threshold (${view}): ${style.subject} ${formatMagnitude(def, value)}${referenceText}.`
       }
       return `${style.subject} (${view}): ${formatMagnitude(def, value)}${referenceText}.`
     }

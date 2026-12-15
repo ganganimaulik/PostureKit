@@ -582,3 +582,10 @@ Short dated entries: what was decided, and why. Newest last.
   the reading is omitted. Use the editor to place the points manually on a saved photo.
 - Synthetic pose and camera tests verify the calculations and interface. The new estimates
   have not been validated for clinical accuracy.
+
+## 2026-12-16 · Evidence review of default ratings
+
+[Reference ranges](REFERENCE_RANGES.md) supersedes the original §8 thresholds for new ratings.
+Eight explicit adult screening or workstation targets remain. Leave 31 measures clinic-defined
+and link each decision in Settings. Use range language in badges and reports. Keep storage
+status codes, clinic precedence and finalized snapshots intact. Bump to `posture-2026.12`.

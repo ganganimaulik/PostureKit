@@ -28,7 +28,7 @@ export type ObservationStyle =
   /** "Trunk shift (front view): 2.5° to the left (reference ≤ 2°)." */
   | { kind: 'value'; subject: string | Readonly<Record<Side, string>> }
   /**
-   * CVA: "Forward head posture (right side view): CVA 42.3° (reference ≥ 50°)." when below the
+   * CVA: "Below CVA screening threshold (right side view): CVA 42.3° (reference ≥ 50°)." when below the
    * normal range, otherwise the plain value style with `subject`.
    */
   | { kind: 'cva'; subject: string }
@@ -127,6 +127,7 @@ export interface ReferenceRange extends RangeValues {
 
 export interface DefaultReferenceRange extends ReferenceRange {
   sourceNote: string
+  sourceUrl: string
   /** false = PLACEHOLDER: show a placeholder badge in Settings. */
   validated: boolean
 }
