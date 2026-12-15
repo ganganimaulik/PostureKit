@@ -548,8 +548,12 @@ Short dated entries: what was decided, and why. Newest last.
 
 ## 2026-12-15 · Quick Live Assessment
 
-- Quick Live and Detailed Assessment share a draft. Quick Live steps through missing, included,
-  required views in protocol order. A shutter tap or timer saves one still. The camera stays open
+- Quick Live and Detailed Assessment share a draft. Quick Live suggests missing required
+  views in protocol order and accepts any remaining included view. Auto-detect uses raw pose
+  landmarks before side correction and waits for one second of agreement. Shoulder and hip
+  spacing indicate orientation. Leg position and trunk lean suggest posture. These heuristics
+  can confuse sitting with squatting. Select a view manually to override for one photo.
+  Auto-detect resumes after a successful capture. A shutter tap or timer saves one still. The camera stays open
   between views. Use the detailed cards for retakes and optional heel photos.
 - Live samples reuse the heavy MediaPipe image estimator and one canvas capped at 960 px on
   the long edge. Sampling is capped at eight updates per second, with one sample in flight.

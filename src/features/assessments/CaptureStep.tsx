@@ -32,7 +32,8 @@ export function CaptureStep() {
   const [camera, setCamera] = useState<ViewDefinition | null>(null)
   const [live, setLive] = useState<{
     queue: ViewDefinition[]
-    index: number
+    total: number
+    manual?: ViewId
     error?: string
   } | null>(null)
   const [showSummary, setShowSummary] = useState(false)
@@ -93,7 +94,8 @@ export function CaptureStep() {
   const pending = definitions.filter(
     (d) => !d.optional && !byView.get(d.id)?.imageId && !byView.get(d.id)?.excludedReason,
   )
-  const current = live?.queue[live.index]
+  const saving = live?.queue.find((d) => stages[d.id])
+  const current = saving ?? live?.queue.find((d) => d.id === live.manual) ?? live?.queue[0]
   const summary =
     showSummary && !finalized
       ? viewInputs(views).flatMap((input) => {
@@ -107,15 +109,14 @@ export function CaptureStep() {
         })
       : []
 
-  const captureLive = async (frame: HTMLCanvasElement) => {
-    if (!live || !current || stages[current.id]) return
-    const error = await process(current.id, frame)
+  const captureLive = async (frame: HTMLCanvasElement, id: ViewId) => {
+    if (!live || processing || !pending.some((d) => d.id === id)) return
+    const error = await process(id, frame)
     setLive((session) => {
       if (session !== live) return session
       if (error) return { ...session, error }
-      return session.index + 1 < session.queue.length
-        ? { ...session, index: session.index + 1, error: undefined }
-        : null
+      const queue = session.queue.filter((d) => d.id !== id)
+      return queue.length ? { queue, total: session.total } : null
     })
     if (!error) setShowSummary(true)
   }
@@ -138,7 +139,10 @@ export function CaptureStep() {
               {pending.length === 1 ? 'view' : 'views'} without closing the camera.
             </p>
           </div>
-          <Button disabled={processing} onClick={() => setLive({ queue: pending, index: 0 })}>
+          <Button
+            disabled={processing}
+            onClick={() => setLive({ queue: pending, total: pending.length })}
+          >
             <ScanLine aria-hidden />
             Start Quick Live
           </Button>
@@ -285,8 +289,11 @@ export function CaptureStep() {
         live={
           live && current
             ? {
-                step: live.index + 1,
-                total: live.queue.length,
+                step: live.total - live.queue.length + 1,
+                total: live.total,
+                queue: live.queue,
+                manual: live.manual,
+                select: (manual) => setLive({ ...live, manual, error: undefined }),
                 busy: stageLabel(stages[current.id]),
                 error: live.error,
               }
@@ -296,8 +303,8 @@ export function CaptureStep() {
           setCamera(null)
           setLive(null)
         }}
-        onCapture={(frame) => {
-          if (live) return void captureLive(frame)
+        onCapture={(frame, id) => {
+          if (live) return void captureLive(frame, id)
           const view = camera
           setCamera(null)
           if (view) void addPhoto(view.id, frame)

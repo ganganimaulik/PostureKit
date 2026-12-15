@@ -277,3 +277,27 @@ test('Quick Live measures a squat from the front and both sides and opens detail
   await page.reload()
   await expect(page.getByRole('tablist', { name: 'Views' }).getByRole('tab')).toHaveCount(3)
 })
+
+test('Quick Live manual override saves out of order and resumes automatic detection', async ({
+  page,
+}) => {
+  await startAssessment(page)
+  await page.getByRole('button', { name: 'Start Quick Live' }).click()
+  const dialog = page.getByRole('dialog')
+  const position = dialog.getByLabel('Live position')
+  const next = dialog.getByRole('button', { name: 'Capture & next' })
+  await expect(position).toHaveValue('')
+  await expect(next).toBeDisabled()
+  await expect(dialog.getByRole('heading')).toContainText('Front photo')
+  await position.selectOption('lateral_left')
+  await expect(dialog.getByRole('heading')).toContainText('Left side photo')
+  await expect(dialog.getByRole('region', { name: 'Live measurements' })).toContainText('Body lean')
+  await next.click()
+  await expect(dialog).toContainText('2 of 4')
+  await expect(position).toHaveValue('')
+  await expect(position.locator('option[value="lateral_left"]')).toHaveCount(0)
+  await expect(dialog.getByRole('heading')).toContainText('Front photo')
+  await dialog.getByRole('button', { name: 'Close camera' }).click()
+  await expect(card(page, 'lateral_left')).toContainText('Photo added')
+  await expect(card(page, 'anterior')).toContainText('No photo yet')
+})

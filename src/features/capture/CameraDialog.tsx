@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import type { ViewDefinition } from '@/core'
+import { getView, type ViewDefinition, type ViewId } from '@/core'
 import { userMessage } from '@/data'
 import { captureVideoFrame } from '@/lib/image'
 import { cn } from '@/lib/utils'
@@ -17,9 +17,17 @@ import { useTilt } from './use-tilt'
 
 interface CameraDialogProps {
   view: ViewDefinition | null
-  live?: { step: number; total: number; busy: string | null; error?: string }
+  live?: {
+    queue: ViewDefinition[]
+    manual?: ViewId
+    select: (id?: ViewId) => void
+    step: number
+    total: number
+    busy: string | null
+    error?: string
+  }
   onClose: () => void
-  onCapture: (frame: HTMLCanvasElement) => void
+  onCapture: (frame: HTMLCanvasElement, id: ViewId) => void
 }
 
 /**
@@ -27,22 +35,27 @@ interface CameraDialogProps {
  * rotation for USB cameras mounted sideways, optional 3-second timer and, on touch devices with
  * a rear camera, a level indicator. The frame is captured at the track's native resolution.
  */
-export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogProps) {
-  const open = view !== null
+export function CameraDialog({ view: suggested, live, onClose, onCapture }: CameraDialogProps) {
+  const open = suggested !== null
   const [deviceId, setDeviceId] = useState<string>()
   const video = useRef<HTMLVideoElement | null>(null)
   const { stream, error, devices, ready, onPlaying, reconnect } = useCamera(open, video, deviceId)
   const [aspect, setAspect] = useState(1)
   const [turns, setTurns] = useState(0)
   const [markers, setMarkers] = useState(false)
-  const standingSide = !!live && view?.protocol === 'standing' && view.kind === 'side'
+  const auto = live && !live.manual && !live.busy ? live.queue : undefined
   const preview = useLivePreview(
     video,
     ready && !live?.busy ? stream : null,
-    live ? view?.id : undefined,
+    live ? suggested?.id : undefined,
     turns,
-    standingSide && markers,
+    markers,
+    auto,
   )
+  const detected = auto?.find((d) => d.id === preview.detected)
+  const view = detected ?? suggested
+  const canCapture = !!view && (!auto || !!detected)
+  const standingSide = !!live && view?.protocol === 'standing' && view.kind === 'side'
   const [timer, setTimer] = useState(false)
   // A timer belongs to one stream. Reconnecting must never resume an old countdown.
   const [pending, setCountdown] = useState<{ stream: MediaStream; seconds: number } | null>(null)
@@ -66,10 +79,17 @@ export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogPro
 
   const capture = () => {
     // Recheck at shutter time, including timer expiry before disconnect events arrive.
-    if (!video.current || !stream || !ready || live?.busy || !hasCameraFrame(video.current, stream))
+    if (
+      !canCapture ||
+      !video.current ||
+      !stream ||
+      !ready ||
+      live?.busy ||
+      !hasCameraFrame(video.current, stream)
+    )
       return
     try {
-      onCapture(captureVideoFrame(video.current, turns))
+      onCapture(captureVideoFrame(video.current, turns), view.id)
     } catch (error) {
       toast.error(userMessage(error))
     }
@@ -115,12 +135,37 @@ export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogPro
                   Quick Live · {live.step} of {live.total}
                 </span>
               )}
-              {view?.label} photo
+              {auto && !detected
+                ? preview.detected
+                  ? getView(preview.detected, 'combined').label
+                  : 'Detecting position…'
+                : view?.label + ' photo'}
             </DialogTitle>
             <DialogDescription className="text-white/75">
+              {auto && !detected && <>Next suggested view · {view?.label} photo. </>}
               {view?.instruction}
               {view && prefersPortrait(view.kind, view.protocol) && ' Portrait framing works best.'}
             </DialogDescription>
+            {live && (
+              <select
+                aria-label="Live position"
+                value={live.manual ?? ''}
+                disabled={countdown !== null || !!live.busy}
+                onChange={(event) =>
+                  live.select(live.queue.find((d) => d.id === event.target.value)?.id)
+                }
+                className="mt-2 h-9 max-w-full rounded-lg border border-white/30 bg-zinc-900 px-2 text-sm text-white"
+              >
+                <option value="">Auto-detect</option>
+                <optgroup label="Manual override">
+                  {live.queue.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.label}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            )}
           </div>
           <Button
             variant="ghost"
@@ -262,7 +307,7 @@ export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogPro
           <Button
             size="lg"
             onClick={() => (timer && stream ? setCountdown({ stream, seconds: 3 }) : capture())}
-            disabled={!ready || countdown !== null || !!live?.busy}
+            disabled={!canCapture || !ready || countdown !== null || !!live?.busy}
             className="h-12 rounded-full bg-white px-6 text-black hover:bg-white/90"
           >
             <Camera aria-hidden />
