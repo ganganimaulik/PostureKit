@@ -105,8 +105,13 @@ export const patientsRepo = {
       async () => {
         const assessmentIds = await db.assessments.where('patientId').equals(id).primaryKeys()
         const views = await db.views.where('assessmentId').anyOf(assessmentIds).toArray()
-        await db.images.bulkDelete(views.flatMap((v) => (v.imageId ? [v.imageId] : [])))
         await db.views.bulkDelete(views.map((v) => v.id))
+        // Old merges could leave images with no owner. Sweep by ID without loading blobs.
+        const unused = new Set(await db.images.toCollection().primaryKeys())
+        await db.views.each((view) => {
+          if (view.imageId) unused.delete(view.imageId)
+        })
+        await db.images.bulkDelete([...unused])
         await db.reports.where('assessmentId').anyOf(assessmentIds).delete()
         await db.assessments.bulkDelete(assessmentIds)
         await db.patients.delete(id)

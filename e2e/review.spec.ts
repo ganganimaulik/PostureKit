@@ -83,6 +83,14 @@ test('review, finalize and reopen; the dashboard and trends follow', async ({ pa
     'Raise the screen; review in 6 weeks.',
   )
   await expect(page.getByRole('button', { name: 'Finalize' })).toBeEnabled()
+
+  // Clear the saved notes and finalize before the debounced save runs.
+  await page.getByLabel('Clinician notes and recommendations').fill('')
+  await page.getByRole('button', { name: 'Finalize' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
+  await expect(page.getByText('No notes.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('No notes.')).toBeVisible()
 })
 
 test('edit and reset a reference range', async ({ page }) => {

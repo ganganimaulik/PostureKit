@@ -11,7 +11,7 @@ import { prefersPortrait } from './guidance'
 import { LivePanel, LiveSkeleton } from './LivePreview'
 import { Silhouette } from './Silhouette'
 import { isTilted, TILT_LIMITS } from './tilt'
-import { CAMERA_ERRORS, useCamera } from './use-camera'
+import { CAMERA_ERRORS, hasCameraFrame, useCamera } from './use-camera'
 import { useLivePreview } from './use-live-preview'
 import { useTilt } from './use-tilt'
 
@@ -31,11 +31,8 @@ interface CameraDialogProps {
 export function CameraDialog({ view, protocol, live, onClose, onCapture }: CameraDialogProps) {
   const open = view !== null
   const [deviceId, setDeviceId] = useState<string>()
-  const { stream, error, devices } = useCamera(open, deviceId)
   const video = useRef<HTMLVideoElement | null>(null)
-  // The stream whose first frame has arrived: only then does a capture have pixels.
-  const [readyStream, setReadyStream] = useState<MediaStream | null>(null)
-  const ready = stream !== null && readyStream === stream
+  const { stream, error, devices, ready, onPlaying, reconnect } = useCamera(open, video, deviceId)
   const [aspect, setAspect] = useState(1)
   const [turns, setTurns] = useState(0)
   const preview = useLivePreview(
@@ -45,7 +42,9 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
     turns,
   )
   const [timer, setTimer] = useState(false)
-  const [countdown, setCountdown] = useState<number | null>(null)
+  // A timer belongs to one stream. Reconnecting must never resume an old countdown.
+  const [pending, setCountdown] = useState<{ stream: MediaStream; seconds: number } | null>(null)
+  const countdown = ready && pending?.stream === stream ? pending.seconds : null
   const rearCamera = stream?.getVideoTracks()[0]?.getSettings().facingMode === 'environment'
   const tilt = useTilt(open && rearCamera)
 
@@ -64,7 +63,9 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
   )
 
   const capture = () => {
-    if (!video.current || !ready || live?.busy) return
+    // Recheck at shutter time, including timer expiry before disconnect events arrive.
+    if (!video.current || !stream || !ready || live?.busy || !hasCameraFrame(video.current, stream))
+      return
     try {
       onCapture(captureVideoFrame(video.current, turns))
     } catch (error) {
@@ -75,17 +76,17 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
   const captureFromTimer = useEffectEvent(capture)
 
   useEffect(() => {
-    if (countdown === null) return
+    if (countdown === null || !stream) return
     const id = setTimeout(() => {
       if (countdown <= 1) {
         setCountdown(null)
         captureFromTimer()
       } else {
-        setCountdown(countdown - 1)
+        setCountdown({ stream, seconds: countdown - 1 })
       }
     }, 1000)
     return () => clearTimeout(id)
-  }, [countdown])
+  }, [countdown, stream])
 
   const close = () => {
     setCountdown(null)
@@ -131,9 +132,15 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
 
         <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size]">
           {error ? (
-            <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center">
-              {CAMERA_ERRORS[error]}
-            </p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-4 text-center">
+              <p role="alert">{CAMERA_ERRORS[error]}</p>
+              {error !== 'insecure' && (
+                <Button className="bg-white text-black hover:bg-white/90" onClick={reconnect}>
+                  <RotateCw aria-hidden />
+                  Reconnect camera
+                </Button>
+              )}
+            </div>
           ) : (
             <video
               ref={attachVideo}
@@ -141,7 +148,7 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
                 if (node.videoHeight && node.videoWidth)
                   setAspect(node.videoWidth / node.videoHeight)
               }}
-              onLoadedData={() => setReadyStream(stream)}
+              onPlaying={onPlaying}
               autoPlay
               playsInline
               muted
@@ -170,7 +177,7 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
               />
             </div>
           )}
-          {countdown !== null && (
+          {ready && countdown !== null && (
             <output className="absolute inset-0 grid place-items-center text-8xl font-semibold drop-shadow-lg">
               {countdown}
             </output>
@@ -245,7 +252,7 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
           )}
           <Button
             size="lg"
-            onClick={() => (timer ? setCountdown(3) : capture())}
+            onClick={() => (timer && stream ? setCountdown({ stream, seconds: 3 }) : capture())}
             disabled={!ready || countdown !== null || !!live?.busy}
             className="h-12 rounded-full bg-white px-6 text-black hover:bg-white/90"
           >

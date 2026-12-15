@@ -1,5 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { editorStoreFor, markSaving } from '@/features/editor/store-cache'
+import { assessmentsRepo, viewsRepo } from './assessments'
 import {
   backupFilename,
   createBackup,
@@ -12,6 +14,7 @@ import { allTables, db, SCHEMA_VERSION } from './db'
 import { BackupError, StorageFullError } from './errors'
 import { deleteAllData } from './maintenance'
 import { patientsRepo } from './patients'
+import { reportsRepo } from './reports'
 import { settingsRepo } from './settings'
 import { blobBytes, bytesBlob, clearDatabase, patientInput, seedAssessment } from './test-helpers'
 
@@ -121,6 +124,36 @@ describe('createBackup', () => {
 })
 
 describe('round trip', () => {
+  it('discards cached edits and undo history when restoring an earlier copy of the same photo', async () => {
+    const patient = await patientsRepo.create(patientInput())
+    const { view } = await seedAssessment(patient.id, 'restore')
+    const backup = await readBackup((await createBackup()).blob)
+    const store = editorStoreFor(view)
+    store.getState().move('EAR_R', { x: 456, y: 700 })
+    const { landmarks, calibration } = store.getState()
+    markSaving(view.id, { landmarks, calibration })
+    await viewsRepo.updateLandmarks(view.id, landmarks, calibration)
+    await importBackup(backup, 'replace')
+    const restored = await db.views.get(view.id)
+    if (!restored) throw new Error('missing view')
+    const state = editorStoreFor(restored).getState()
+    expect(state.landmarks).toEqual(view.landmarks)
+    expect(state.past).toHaveLength(0)
+  })
+
+  it('keeps legacy orphan photos out of exports and replacement imports', async () => {
+    const { asha } = await seedEverything()
+    const { image } = await seedAssessment(asha.id, 'extra')
+    const orphan = { ...image, id: 'unlinked' }
+    await db.images.add(orphan)
+    const backup = await readBackup((await createBackup()).blob)
+    expect(backup.rows.images.map((i) => i.id)).not.toContain(orphan.id)
+    backup.rows.images.push(orphan)
+    const result = await importBackup(backup, 'replace')
+    expect(result.skipped.images).toBe(1)
+    expect(await db.images.get(orphan.id)).toBeUndefined()
+  })
+
   it('export → delete all → import (replace) restores everything, blobs included', async () => {
     await seedEverything()
     const before = await snapshot()
@@ -159,6 +192,54 @@ describe('round trip', () => {
 })
 
 describe('merge', () => {
+  it('skips a replaced photo and leaves no photos behind after patient deletion', async () => {
+    const patient = await patientsRepo.create(patientInput())
+    const { view, assessment, image } = await seedAssessment(patient.id, 'retake')
+    const backup = await readBackup((await createBackup()).blob)
+    const captured = await viewsRepo.saveCapture({
+      assessmentId: assessment.id,
+      view: view.view,
+      width: 600,
+      height: 900,
+      image: image.blob,
+      landmarks: [],
+      calibration: view.calibration,
+      poseModel: 'fake',
+      captureWarnings: [],
+    })
+    const result = await importBackup(backup, 'merge')
+    expect(result.skipped.images).toBe(1)
+    expect(await db.images.toCollection().primaryKeys()).toEqual([captured.imageId])
+    await patientsRepo.remove(patient.id)
+    expect(await db.images.count()).toBe(0)
+  })
+
+  it('skips stale PDFs for a revised assessment and its comparisons, but restores matching PDFs', async () => {
+    const patient = await patientsRepo.create(patientInput())
+    const input = { patientId: patient.id, protocol: 'sitting' as const, assessedAt: '2026-10-01' }
+    const first = await assessmentsRepo.create(input)
+    const second = await assessmentsRepo.create(input)
+    const snapshot = { results: {}, algorithmVersion: 'v1', observations: 'old' }
+    await assessmentsRepo.finalize(first.id, snapshot)
+    await assessmentsRepo.finalize(second.id, snapshot)
+    const pdf = bytesBlob([1], 'application/pdf')
+    await reportsRepo.save({ assessmentId: first.id, pdf })
+    const valid = await reportsRepo.save({ assessmentId: second.id, pdf })
+    await reportsRepo.save({ assessmentId: second.id, compareAssessmentId: first.id, pdf })
+    const backup = await readBackup((await createBackup()).blob)
+    await assessmentsRepo.reopen(first.id)
+    await assessmentsRepo.finalize(first.id, { ...snapshot, observations: 'revised' })
+    await reportsRepo.remove(valid.id)
+    const result = await importBackup(backup, 'merge')
+    expect(result.skipped.reports).toBe(2)
+    expect(await reportsRepo.latest(first.id)).toBeUndefined()
+    expect(await reportsRepo.latest(second.id, first.id)).toBeUndefined()
+    expect((await reportsRepo.latest(second.id))?.id).toBe(valid.id)
+    const regenerated = await reportsRepo.save({ assessmentId: second.id, pdf })
+    await importBackup(backup, 'merge')
+    expect(await db.reports.toCollection().primaryKeys()).toEqual([regenerated.id])
+  })
+
   it('skips existing IDs, renames clashing codes and keeps the current clinic settings', async () => {
     const { asha } = await seedEverything()
     const contents: BackupContents = await readBackup((await createBackup()).blob)

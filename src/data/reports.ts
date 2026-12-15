@@ -20,10 +20,25 @@ const samePair = (report: Report, compareAssessmentId: string | undefined) =>
 export const reportsRepo = {
   /** The report for an assessment, or for its comparison with another. */
   async latest(assessmentId: string, compareAssessmentId?: string): Promise<Report | undefined> {
-    const reports = await db.reports.where('assessmentId').equals(assessmentId).toArray()
-    return reports
-      .filter((report) => samePair(report, compareAssessmentId))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+    // Older merges may already have attached a PDF from before a re-finalization.
+    // Check both sides of a comparison against the same database snapshot.
+    return db.transaction('r', [db.reports, db.assessments], async () => {
+      const ids = compareAssessmentId ? [assessmentId, compareAssessmentId] : [assessmentId]
+      const sources = await db.assessments.bulkGet(ids)
+      const reports = await db.reports.where('assessmentId').equals(assessmentId).toArray()
+      return reports
+        .filter(
+          (report) =>
+            samePair(report, compareAssessmentId) &&
+            sources.every(
+              (source) =>
+                source?.status === 'finalized' &&
+                source.finalizedAt &&
+                source.finalizedAt <= report.createdAt,
+            ),
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+    })
   },
 
   async save(input: NewReport): Promise<Report> {

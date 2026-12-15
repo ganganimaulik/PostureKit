@@ -115,6 +115,7 @@ describe('patientsRepo', () => {
     await seedAssessment(asha.id, 'a1')
     await seedAssessment(asha.id, 'a2')
     const kept = await seedAssessment(vikram.id, 'v1')
+    await db.images.add({ ...kept.image, id: 'orphan-from-an-old-merge' })
 
     await patientsRepo.remove(asha.id)
 

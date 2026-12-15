@@ -240,7 +240,8 @@ export function ReviewStep() {
         results: toSnapshot(evaluated),
         algorithmVersion: ALGORITHM_VERSION,
         observations: observationsText.trim(),
-        ...(notesText.trim() ? { notes: notesText.trim() } : {}),
+        // Finalizing cancels pending autosaves, including a pending deletion.
+        notes: notesText.trim(),
       })
       setObservations({ kind: 'stored' })
       setNotes(null)

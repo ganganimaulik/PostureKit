@@ -13,6 +13,7 @@ import { z } from 'zod'
 import { PROTOCOLS } from '@/core'
 import { allTables, db, SCHEMA_VERSION } from './db'
 import { BackupError, guardStorage } from './errors'
+import { notifyDataReset } from './maintenance'
 import { nextCodeAfter } from './patients'
 import {
   SETTINGS_ID,
@@ -101,6 +102,12 @@ export function backupFilename(date: Date): string {
 // ---------------------------------------------------------------------------------------------
 // Export
 
+// Older merges could store photos belonging to skipped views. Never copy those files.
+function linkedImages(rows: BackupRows): StoredImage[] {
+  const ids = new Set(rows.views.map((view) => view.imageId))
+  return rows.images.filter((image) => ids.has(image.id))
+}
+
 async function readAllRows(): Promise<BackupRows> {
   // One read transaction, so the backup is a consistent snapshot. Blobs are converted to bytes
   // afterwards: awaiting non-IndexedDB work inside a Dexie transaction would end it.
@@ -119,6 +126,7 @@ export async function createBackup(
   now: Date = new Date(),
 ): Promise<{ blob: Blob; filename: string; counts: BackupCounts }> {
   const rows = await readAllRows()
+  rows.images = linkedImages(rows)
   const exportedAt = now.toISOString()
   const files: Zippable = {}
   const store = async (path: string, blob: Blob): Promise<FileRef> => {
@@ -336,10 +344,13 @@ async function replaceAll(rows: BackupRows): Promise<ImportSummary> {
   await db.patients.bulkAdd(rows.patients)
   await db.assessments.bulkAdd(rows.assessments)
   await db.views.bulkAdd(rows.views)
-  await db.images.bulkAdd(rows.images)
+  const images = linkedImages(rows)
+  await db.images.bulkAdd(images)
   await db.referenceRanges.bulkAdd(rows.referenceRanges)
   await db.reports.bulkAdd(rows.reports)
-  return { mode: 'replace', added: countRows(rows), skipped: zeroCounts(), renamedCodes: [] }
+  const skipped = zeroCounts()
+  skipped.images = rows.images.length - images.length
+  return { mode: 'replace', added: countRows({ ...rows, images }), skipped, renamedCodes: [] }
 }
 
 async function mergeAll(rows: BackupRows): Promise<ImportSummary> {
@@ -382,13 +393,29 @@ async function mergeAll(rows: BackupRows): Promise<ImportSummary> {
   })
   await db.patients.bulkAdd(patients)
 
-  const assessmentIds = await has(
-    rows.assessments.map((a) => a.id),
-    (k) => db.assessments.bulkGet(k),
+  const local = await db.assessments.bulkGet(rows.assessments.map((a) => a.id))
+  const existing = new Map(local.flatMap((a) => (a ? [[a.id, a] as const] : [])))
+  // An assessment keeps its ID when reopened and revised. A comparison depends
+  // on both snapshots. Only restore missing PDFs for matching revisions.
+  const compatible = new Set(
+    rows.assessments
+      .filter((a) => {
+        const current = existing.get(a.id)
+        return (
+          !current ||
+          (current.status === 'finalized' &&
+            a.status === 'finalized' &&
+            !!a.finalizedAt &&
+            current.finalizedAt === a.finalizedAt &&
+            current.patientId === a.patientId &&
+            current.notes === a.notes &&
+            current.observations === a.observations &&
+            JSON.stringify(current.results) === JSON.stringify(a.results))
+        )
+      })
+      .map((a) => a.id),
   )
-  await db.assessments.bulkAdd(
-    keep('assessments', rows.assessments, (a) => assessmentIds.has(a.id)),
-  )
+  await db.assessments.bulkAdd(keep('assessments', rows.assessments, (a) => existing.has(a.id)))
 
   // Views: skip existing IDs, and views for an assessment that already has that view.
   const viewIds = await has(
@@ -403,19 +430,24 @@ async function mergeAll(rows: BackupRows): Promise<ImportSummary> {
         .toArray()
     ).map((v) => `${v.assessmentId}|${v.view}`),
   )
-  await db.views.bulkAdd(
-    keep(
-      'views',
-      rows.views,
-      (v) => viewIds.has(v.id) || viewSlots.has(`${v.assessmentId}|${v.view}`),
-    ),
+  const acceptedViews = keep(
+    'views',
+    rows.views,
+    (v) =>
+      viewIds.has(v.id) ||
+      viewSlots.has(`${v.assessmentId}|${v.view}`) ||
+      existing.get(v.assessmentId)?.status === 'finalized',
   )
+  await db.views.bulkAdd(acceptedViews)
+  const neededImages = new Set(acceptedViews.map((view) => view.imageId))
 
   const imageIds = await has(
     rows.images.map((i) => i.id),
     (k) => db.images.bulkGet(k),
   )
-  await db.images.bulkAdd(keep('images', rows.images, (i) => imageIds.has(i.id)))
+  await db.images.bulkAdd(
+    keep('images', rows.images, (i) => !neededImages.has(i.id) || imageIds.has(i.id)),
+  )
 
   const rangeKeys = new Set(
     (
@@ -433,11 +465,24 @@ async function mergeAll(rows: BackupRows): Promise<ImportSummary> {
     ),
   )
 
-  const reportIds = await has(
-    rows.reports.map((r) => r.id),
-    (k) => db.reports.bulkGet(k),
+  const reportIds = new Set<string>()
+  const pairs = new Set<string>()
+  const pairKey = (r: Report) => JSON.stringify([r.assessmentId, r.compareAssessmentId])
+  await db.reports.each((report) => {
+    reportIds.add(report.id)
+    pairs.add(pairKey(report))
+  })
+  await db.reports.bulkAdd(
+    keep(
+      'reports',
+      rows.reports,
+      (r) =>
+        reportIds.has(r.id) ||
+        pairs.has(pairKey(r)) ||
+        !compatible.has(r.assessmentId) ||
+        (r.compareAssessmentId !== undefined && !compatible.has(r.compareAssessmentId)),
+    ),
   )
-  await db.reports.bulkAdd(keep('reports', rows.reports, (r) => reportIds.has(r.id)))
 
   return { mode: 'merge', added, skipped, renamedCodes }
 }
@@ -447,9 +492,11 @@ export async function importBackup(
   contents: BackupContents,
   mode: ImportMode,
 ): Promise<ImportSummary> {
-  return guardStorage(() =>
+  const summary = await guardStorage(() =>
     db.transaction('rw', [...allTables()], () =>
       mode === 'replace' ? replaceAll(contents.rows) : mergeAll(contents.rows),
     ),
   )
+  if (mode === 'replace') notifyDataReset()
+  return summary
 }

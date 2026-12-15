@@ -39,6 +39,18 @@ describe('reportsRepo', () => {
     expect(await reportsRepo.latest(before.id)).toBeUndefined()
   })
 
+  it('hides legacy PDFs older than either finalization until regenerated', async () => {
+    const { before, after } = await finalized()
+    const pdf = bytesBlob([1], 'application/pdf')
+    await reportsRepo.save({ assessmentId: before.id, pdf })
+    await reportsRepo.save({ assessmentId: after.id, pdf })
+    await reportsRepo.save({ assessmentId: after.id, compareAssessmentId: before.id, pdf })
+    await db.assessments.update(before.id, { finalizedAt: '2099-01-01T00:00:00.000Z' })
+    expect(await reportsRepo.latest(before.id)).toBeUndefined()
+    expect(await reportsRepo.latest(after.id, before.id)).toBeUndefined()
+    expect(await reportsRepo.latest(after.id)).toBeDefined()
+  })
+
   it('only reports on finalized assessments', async () => {
     const patient = await patientsRepo.create(patientInput())
     const draft = await assessmentsRepo.create({

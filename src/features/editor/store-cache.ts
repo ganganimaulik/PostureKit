@@ -2,7 +2,7 @@
 // switching view tabs. A store is reused while the view's stored landmarks and calibration are
 // ones it loaded or saved; a retake (new photo) or any other change starts a fresh store.
 
-import type { AssessmentView } from '@/data'
+import { onDataReset, type AssessmentView } from '@/data'
 import { createEditorStore, type EditorSnapshot, type EditorStore } from './store'
 
 interface Entry {
@@ -36,7 +36,8 @@ export function markSaving(viewId: string, snapshot: EditorSnapshot): void {
   entries.get(viewId)?.known.add(keyOf(snapshot))
 }
 
-/** For tests. */
+onDataReset(forgetEditorStores)
+
 export function forgetEditorStores(): void {
   entries.clear()
 }

@@ -194,3 +194,58 @@ test('Quick Live captures both sitting sides and keeps the optional detailed wor
   await expect(page.getByRole('heading', { name: 'Preliminary measurements' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Retake' })).toHaveCount(2)
 })
+
+test('Quick Live blocks a stopped camera even before disconnect events arrive, then resumes on the same view', async ({
+  page,
+}) => {
+  await startAssessment(page)
+  await page.getByRole('button', { name: 'Start Quick Live' }).click()
+  const dialog = page.getByRole('dialog')
+  const next = dialog.getByRole('button', { name: 'Capture & next' })
+  const readings = dialog.getByRole('region', { name: 'Live measurements' })
+  await expect(readings).toContainText('Shoulder level')
+  await next.click()
+  await expect(dialog).toContainText('2 of 4')
+  await expect(readings).toContainText('Shoulder level')
+  // Stop and click in the same browser task, before React can disable the shutter.
+  await next.evaluate((button) => {
+    const video = document.querySelector('video')!
+    const stream = video.srcObject as MediaStream
+    stream.getVideoTracks()[0].stop()
+    ;(button as HTMLButtonElement).click()
+  })
+  await expect(dialog.getByRole('alert')).toContainText('Camera disconnected')
+  await expect(next).toBeDisabled()
+  await expect(readings).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Reconnect camera' }).click()
+  await expect(readings).toContainText('Shoulder level')
+  await expect(dialog).toContainText('2 of 4')
+  await next.click()
+  await expect(dialog).toContainText('3 of 4')
+  await dialog.getByRole('button', { name: 'Close camera' }).click()
+  await expect(card(page, 'anterior')).toContainText('Photo added')
+  await expect(card(page, 'posterior')).toContainText('Photo added')
+  await expect(card(page, 'lateral_right')).toContainText('No photo yet')
+})
+
+test('detailed capture cancels a running timer on camera loss', async ({ page }) => {
+  await startAssessment(page)
+  await card(page, 'anterior').getByRole('button', { name: 'Use camera' }).click()
+  const dialog = page.getByRole('dialog')
+  const shutter = dialog.getByRole('button', { name: 'Take photo' })
+  await dialog.getByRole('button', { name: '3 s timer off' }).click()
+  await shutter.click()
+  await expect(dialog.getByText('3', { exact: true })).toBeVisible()
+  await dialog.getByLabel('Camera preview').evaluate((v) => {
+    const stream = (v as HTMLVideoElement).srcObject as MediaStream
+    stream.getVideoTracks()[0].stop()
+  })
+  await expect(dialog.getByRole('alert')).toContainText('Camera disconnected')
+  await expect(shutter).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Reconnect camera' }).click()
+  await expect(shutter).toBeEnabled()
+  await dialog.getByRole('button', { name: '3 s timer on' }).click()
+  await shutter.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(card(page, 'anterior')).toContainText('Photo added')
+})

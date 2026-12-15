@@ -3,6 +3,7 @@ import type { ViewId } from '@/core'
 import { captureVideoFrame } from '@/lib/image'
 import { describePoseStatus, loadPoseEstimator, usePoseStatus } from '@/pose'
 import { liveResults } from './live-results'
+import { hasCameraFrame } from './use-camera'
 
 type Reading = ReturnType<typeof liveResults>
 
@@ -31,7 +32,7 @@ export function useLivePreview(
         if (stopped) return
         const node = video.current
         let reading = null
-        if (node && !document.hidden && node.readyState >= 2 && !node.paused && stream.active) {
+        if (node && !document.hidden && hasCameraFrame(node, stream)) {
           captureVideoFrame(node, turns, canvas, 960)
           const poses = await model.detectImage(canvas, { view })
           if (stopped) return
