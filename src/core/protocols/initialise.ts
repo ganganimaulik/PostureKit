@@ -28,7 +28,7 @@ const estimated = (id: string, p: Point): Landmark => ({
   x: p.x,
   y: p.y,
   source: 'estimated',
-  confirmed: false,
+  confirmed: true,
 })
 
 export function initialLandmarks(
@@ -63,7 +63,7 @@ export function initialLandmarks(
           x: k.x,
           y: k.y,
           source: 'ai',
-          confirmed: false,
+          confirmed: true,
           confidence: k.visibility,
         }
       }

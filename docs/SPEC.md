@@ -137,7 +137,7 @@ Rules:
    1. Setup: patient (pick or create), protocol, date, clinician name, complaint.
    2. Capture: one card per view (standing: anterior, posterior, lateral_right, lateral_left, and the optional posterior_feet close-up; sitting: sit_right, sit_left) with instructions; "Use camera" or "Upload"; retake. A view can be excluded with a reason (for example, the patient can't stand unaided).
    3. Analyse: the editor (§9) per view; view tabs show status (N to review, or complete).
-   4. Review: all measurements grouped head to foot; right vs left table; status chips; auto-generated observations (editable); clinician notes and recommendations. **Finalize** requires every required landmark in every included view to be confirmed, then stores the `results` snapshot and `algorithmVersion`.
+   4. Review: all measurements grouped head to foot; right vs left table; status chips; auto-generated observations (editable); clinician notes and recommendations. **Finalize** requires every required landmark in each included view to be placed. A single click stores the `results` snapshot and `algorithmVersion`.
    5. Report: preview, download, share, regenerate (§10).
 6. **Compare**: two finalized assessments side by side per view with overlays; a table of A, B, change, and improved / worse / unchanged; comparison PDF.
 7. **Settings**: Clinic (report branding) · Reference ranges (edit per measurement and sex, reset to default, source note, "placeholder" badge) · Data (storage usage, export backup, import backup, delete all data).
@@ -163,7 +163,7 @@ Rules:
   - **Near side** (lateral and sitting views). Use the side the view names. If the other side's mean visibility is more than 0.2 higher, use that side instead and warn "Is this the correct view?".
   - **Facing direction.** `anteriorSign = 1` if the patient faces image-right, else `-1`. Derive it from near-side `nose.x - ear.x`, fall back to `foot_index.x - heel.x`, then to the view default (`lateral_right` and `sit_right` give 1, `lateral_left` and `sit_left` give -1). Store it in the calibration; the clinician can flip it.
   - **Mapping.** Landmarks with a direct keypoint get `source: 'ai'` and confidence = visibility. The rest get a rough geometric estimate (§8.1, constants kept in one file) with `source: 'estimated'`. If no person is detected (common for posterior_feet), place every landmark from a default template scaled to the image, all `estimated`, and tell the clinician to place them manually.
-  - **Re-run AI** replaces only unconfirmed landmarks, after a confirmation prompt.
+  - **Re-run AI** refreshes automatic placements and preserves manual edits. Undo restores the previous placements.
 
 BlazePose keypoint indices: 0 nose · 2 / 5 left / right eye · 3 / 6 left / right eye outer · 7 / 8 ears · 11 / 12 shoulders · 13 / 14 elbows · 15 / 16 wrists · 23 / 24 hips · 25 / 26 knees · 27 / 28 ankles · 29 / 30 heels · 31 / 32 foot index. From 7 upward, odd is left and even is right.
 
@@ -303,15 +303,15 @@ Property tests: rotating every point and the vertical reference by the same angl
 ## 9. Landmark editor (Konva)
 
 - Three layers: image (static), overlays (`listening(false)`), points. Dragging stays at 50 fps or better on a 2560 px image on a mid-range laptop.
-- Zoom (wheel, pinch, buttons, fit) and pan (drag the background, space + drag, two fingers). Points keep a constant on-screen size at any zoom, with touch targets of at least 44 px. Colour plus icon by status: unconfirmed AI = blue, unconfirmed estimated = amber, confirmed = green.
-- Drag with mouse, touch or pen, with a 3× magnifier loupe offset from the finger. Keyboard: Tab / Shift+Tab cycles landmarks, arrow keys nudge 1 px (Shift: 10 px) in image space, Enter confirms, Delete removes an optional landmark.
-- Moving a point sets `source: 'manual'` and `confirmed: true`. "Confirm all" confirms every placed landmark in the current view in one undoable step, including estimates. Missing landmarks stay unplaced.
+- Zoom (wheel, pinch, buttons, fit) and pan (drag the background, space + drag, two fingers). Points keep a constant on-screen size at any zoom, with touch targets of at least 44 px. Marker colours and shapes distinguish AI (blue), estimated (amber) and manual (green) points.
+- Drag with mouse, touch or pen, with a 3× magnifier loupe offset from the finger. Keyboard: Tab / Shift+Tab cycles landmarks, arrow keys nudge 1 px (Shift: 10 px) in image space, Delete removes an optional landmark.
+- Moving a point sets `source: 'manual'` and `confirmed: true`. AI and estimated landmarks are confirmed automatically at placement. The flag does not indicate clinician review.
 - Guided placement: steps through the required landmarks that are estimated or missing, zooms to the region, shows the name and a one-line palpation hint, and places the point on tap.
 - Overlay toggles: grid (every 10 cm when calibrated, otherwise every 5 % of image height), plumb line (draggable), measurement segments with angle arcs and value labels, level-frame horizontal and vertical references.
 - Tools: Scale, Vertical reference, Flip facing direction (side views).
 - Live measurements panel (side panel on desktop, bottom sheet on tablet), updated once per animation frame while dragging: name, value, direction, reference, status chip. Clicking a row highlights its landmarks.
 - Undo/redo per view (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, 50 steps). Autosave landmarks and calibration to IndexedDB after 1 s of inactivity, with a "Saving… / Saved" indicator.
-- A view is complete when every required landmark is confirmed.
+- A view is complete when every required landmark is placed.
 
 ## 10. PDF reports
 
@@ -353,7 +353,7 @@ Property tests: rotating every point and the vertical reference by the same angl
 - **M1 Core engine.** Everything in `src/core`: geometry, level frame, protocol registries (landmarks, AI mapping, estimators, templates), every §8 measurement with the id/sides scheme from §3, defaults, evaluation, observations, improvement rules; all golden and property tests; at least 90 % coverage of `src/core`. No UI.
 - **M2 Data, patients and settings.** Dexie schema and repositories, persistent-storage request, first-run clinic setup, patient CRUD with cascade delete, Settings (clinic, data: usage, export backup, import backup, delete all). Done when repository tests and a backup round-trip test pass with fake-indexeddb, and Playwright covers create → edit → delete patient and export → delete all → import restores everything.
 - **M3 Capture and AI.** PoseEstimator (MediaPipe and fake), post-processing with unit tests, image normalisation, capture screen (camera, rotate, tilt indicator, upload, post-capture check), assessment and view creation, and a read-only landmark overlay to inspect the result. Done when my photos in `local-fixtures/` produce a draft assessment with AI landmarks visible in the overlay, and e2e passes with the fake estimator.
-- **M4 Editor.** Everything in §9 with live measurements. Done when editor-store tests (undo/redo, confirm rules) pass and my manual checklist passes on desktop and iPad.
+- **M4 Editor.** Everything in §9 with live measurements. Done when editor-store tests (undo/redo, automatic placement) pass and my manual checklist passes on desktop and iPad.
 - **M5 Review and history.** Review step, finalize, observations, reference-range settings, dashboard, patient timeline and trends, reopen.
 - **M6 Reports and compare.** Standing and sitting PDFs, compare screen and comparison PDF, download, share.
 - **M7 Hardening.** PWA and offline, accessibility pass, performance budget, empty/loading/error states (including storage-quota errors), README (local setup, Vercel deploy), e2e happy paths for both protocols in CI.

@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useStore } from 'zustand'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import {
   computeMeasurement,
@@ -122,7 +112,6 @@ export function LandmarkEditor({
   const [panMode, setPanMode] = useState(false)
   const [plumbLive, setPlumbLive] = useState<number | null>(null)
   const [rerunning, setRerunning] = useState(false)
-  const [confirmRerun, setConfirmRerun] = useState(false)
 
   const landmarks = useStore(store, (s) => s.landmarks)
   const live = useStore(store, (s) => s.live)
@@ -313,12 +302,11 @@ export function LandmarkEditor({
   }
 
   const rerun = async () => {
-    setConfirmRerun(false)
     setRerunning(true)
     try {
       const fresh = await detectLandmarks(view.view, image, size)
       store.getState().replaceLandmarks(mergeRerun(store.getState().landmarks, fresh))
-      toast.success('Unconfirmed landmarks updated.')
+      toast.success('Automatic placements updated.')
     } catch (error) {
       toast.error(userMessage(error))
     } finally {
@@ -348,9 +336,6 @@ export function LandmarkEditor({
       const step = event.shiftKey ? 10 : 1
       const d = NUDGE[event.key]
       if (d) state.nudge(selected, d.x * step, d.y * step)
-    } else if (event.key === 'Enter' && selected && !readOnly) {
-      event.preventDefault()
-      state.confirm(selected)
     } else if ((event.key === 'Delete' || event.key === 'Backspace') && selected && !readOnly) {
       event.preventDefault()
       if (getLandmarkDefinition(view.view, selected)?.required) {
@@ -434,7 +419,7 @@ export function LandmarkEditor({
         onTool={changeTool}
         guidedSteps={steps}
         heightCm={heightCm}
-        onRerun={() => setConfirmRerun(true)}
+        onRerun={() => void rerun()}
         rerunning={rerunning}
         saveState={saveState}
       />
@@ -510,21 +495,6 @@ export function LandmarkEditor({
       <p className="sr-only" aria-live="polite">
         {selected && selectedDef ? `${selectedDef.label}: ${landmarkStatus(selected)}` : ''}
       </p>
-      <AlertDialog open={confirmRerun} onOpenChange={setConfirmRerun}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Re-run AI on this photo?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Landmarks you haven’t confirmed move to the new AI positions. Confirmed ones stay
-              where they are. You can undo this.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button onClick={() => void rerun()}>Re-run AI</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

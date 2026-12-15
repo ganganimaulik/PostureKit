@@ -2,7 +2,7 @@ import { finalizeBlockers, PROTOCOLS, getView, type Protocol } from '@/core'
 import type { AssessmentView } from '@/data'
 
 export interface DraftProgress {
-  /** Views that are captured and confirmed, or excluded. */
+  /** Views that are captured and complete, or excluded. */
   ready: number
   /** Required views plus any optional ones that have a photo. */
   total: number

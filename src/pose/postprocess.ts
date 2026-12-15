@@ -157,12 +157,11 @@ export function postprocessPose(
 }
 
 /**
- * Re-run AI (docs/SPEC.md §7): fresh positions replace only unconfirmed landmarks. Confirmed
- * (including moved) landmarks stay as they are; landmarks the fresh run didn't place are kept.
+ * Re-run AI refreshes automatic placements while keeping manual edits and unmatched points.
  */
 export function mergeRerun(existing: readonly Landmark[], fresh: readonly Landmark[]): Landmark[] {
   const freshById = new Map(fresh.map((l) => [l.id, l]))
-  const merged = existing.map((l) => (l.confirmed ? l : (freshById.get(l.id) ?? l)))
+  const merged = existing.map((l) => (l.source === 'manual' ? l : (freshById.get(l.id) ?? l)))
   const known = new Set(existing.map((l) => l.id))
   return [...merged, ...fresh.filter((l) => !known.has(l.id))]
 }

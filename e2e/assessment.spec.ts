@@ -73,7 +73,7 @@ test('capture photos, then inspect the AI landmarks', async ({ page }) => {
   await page.getByRole('link', { name: 'Continue to analyse' }).click()
   const tabs = page.getByRole('tablist', { name: 'Views' })
   await expect(tabs.getByRole('tab')).toHaveCount(5)
-  await expect(tabs.getByRole('tab', { name: /Front/ })).toContainText('12 to review')
+  await expect(tabs.getByRole('tab', { name: /Front/ })).toContainText('Complete')
   const landmarks = page.getByRole('list', { name: 'Landmarks' }).getByRole('listitem')
   const showLandmarks = () => page.getByRole('tab', { name: 'Landmarks' }).click()
   await showLandmarks()
@@ -86,7 +86,7 @@ test('capture photos, then inspect the AI landmarks', async ({ page }) => {
   await expect(landmarks.filter({ hasNotText: 'Not placed' })).toHaveCount(6)
   await tabs.getByRole('tab', { name: /Heels/ }).click()
   await showLandmarks()
-  await expect(landmarks.filter({ hasText: 'Estimated · to review' })).toHaveCount(8)
+  await expect(landmarks.filter({ hasText: 'Estimated' })).toHaveCount(8)
 
   // Everything persists: reload and find the draft on the patient's page.
   await tabs.getByRole('tab', { name: /Front/ }).click()
@@ -171,7 +171,7 @@ test('Quick Live keeps one camera open, resumes missing views and saves to detai
   await expect(dialog).toHaveCount(0)
   await expect(start).toHaveCount(0)
   await expect(card(page, 'posterior_feet')).toContainText('No photo yet')
-  await page.getByRole('link', { name: 'Verify landmarks' }).click()
+  await page.getByRole('link', { name: 'Edit landmarks' }).click()
   await expect(page.getByRole('tablist', { name: 'Views' }).getByRole('tab')).toHaveCount(4)
 })
 
@@ -272,7 +272,7 @@ test('Quick Live measures a squat from the front and both sides and opens detail
   await dialog.getByRole('button', { name: 'Capture & finish' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Preliminary measurements' })).toBeVisible()
-  await page.getByRole('link', { name: 'Verify landmarks' }).click()
+  await page.getByRole('link', { name: 'Edit landmarks' }).click()
   await expect(page.getByRole('tablist', { name: 'Views' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('tablist', { name: 'Views' }).getByRole('tab')).toHaveCount(3)

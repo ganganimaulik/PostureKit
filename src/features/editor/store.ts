@@ -54,9 +54,6 @@ export interface EditorActions {
   nudge(id: string, dx: number, dy: number, now?: number): void
   /** Puts a landmark on the photo, placed or not (optional landmarks, guided placement). */
   place(id: string, point: Point): void
-  confirm(id: string): void
-  /** Confirms all placed landmarks in this view in one undo step. */
-  confirmAll(): void
   /** Removes an optional landmark. Required landmarks can't be removed. */
   remove(id: string): void
   setCalibration(patch: Partial<ViewCalibration>): void
@@ -81,7 +78,9 @@ const clamp = (value: number, max: number): number => Math.min(max, Math.max(0, 
 function inViewOrder(view: ViewId, landmarks: readonly Landmark[]): Landmark[] {
   const order = new Map(getView(view).landmarks.map((def, index) => [def.id, index]))
   const rank = (l: Landmark) => order.get(l.id) ?? Number.MAX_SAFE_INTEGER
-  return [...landmarks].sort((a, b) => rank(a) - rank(b))
+  return landmarks
+    .map((l) => (l.confirmed ? l : { ...l, confirmed: true }))
+    .sort((a, b) => rank(a) - rank(b))
 }
 
 const sameCalibration = (a: ViewCalibration, b: ViewCalibration): boolean =>
@@ -198,21 +197,6 @@ export function createEditorStore(init: EditorInit): EditorStore {
             selectedId: id,
           },
         )
-      },
-
-      confirm: (id) => {
-        const landmark = get().landmarks.find((l) => l.id === id)
-        if (!landmark || landmark.confirmed) return
-        const landmarks = update(id, (l) => ({ ...l, confirmed: true }))
-        if (landmarks) commit({ landmarks })
-      },
-
-      confirmAll: () => {
-        const { landmarks } = get()
-        if (!landmarks.some((l) => !l.confirmed)) return
-        commit({
-          landmarks: landmarks.map((l) => (l.confirmed ? l : { ...l, confirmed: true })),
-        })
       },
 
       remove: (id) => {

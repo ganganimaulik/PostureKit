@@ -5,15 +5,6 @@ import { toast } from 'sonner'
 import { PageLoading } from '@/components/PageLoading'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ALGORITHM_VERSION } from '@/config'
@@ -40,7 +31,7 @@ function blockerText(blocker: FinalizeBlocker, protocol: Assessment['protocol'])
   const view = getView(blocker.view, protocol).label
   if (blocker.reason === 'not-captured') return `${view}: no photo. Add one, or exclude the view.`
   const count = blocker.landmarks.length
-  return `${view}: ${count} landmark${count === 1 ? '' : 's'} to confirm.`
+  return `${view}: ${count} landmark${count === 1 ? '' : 's'} to place.`
 }
 
 function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow[] }) {
@@ -192,7 +183,7 @@ export function ReviewStep() {
   const notesId = useId()
   const [observations, setObservations] = useState<Edit>({ kind: 'stored' })
   const [notes, setNotes] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState(false)
+
   const [finalizing, setFinalizing] = useState(false)
   const saver = useDebouncedSave<{ observations?: string | null; notes?: string }>(
     async (patch) => {
@@ -241,7 +232,6 @@ export function ReviewStep() {
   const notesText = notes ?? assessment.notes ?? ''
 
   const finalize = async () => {
-    setConfirming(false)
     setFinalizing(true)
     saver.cancel()
     try {
@@ -271,7 +261,7 @@ export function ReviewStep() {
           <CircleAlert aria-hidden />
           <AlertTitle>Not ready to finalize</AlertTitle>
           <AlertDescription>
-            <p>Every required landmark in every included view must be confirmed.</p>
+            <p>Add missing photos or place missing landmarks to finalize.</p>
             <ul className="mt-2 grid gap-1">
               {blockers.map((blocker) => (
                 <li key={blocker.view}>
@@ -295,7 +285,7 @@ export function ReviewStep() {
           <CircleCheck aria-hidden />
           <AlertTitle>Ready to finalize</AlertTitle>
           <AlertDescription>
-            Every required landmark is confirmed. Check the observations, then finalize.
+            Finalizing saves the results and notes. You can reopen the assessment later.
           </AlertDescription>
         </Alert>
       )}
@@ -385,31 +375,15 @@ export function ReviewStep() {
         <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
           {blockers.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              Confirm every required landmark to finalize.
+              Resolve the missing items listed above to finalize.
             </p>
           )}
-          <Button onClick={() => setConfirming(true)} disabled={blockers.length > 0 || finalizing}>
+          <Button onClick={() => void finalize()} disabled={blockers.length > 0 || finalizing}>
             <Lock aria-hidden />
             Finalize
           </Button>
         </div>
       )}
-
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Finalize this assessment?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Its results, observations and notes are stored as they are now, and it becomes
-              read-only. You can reopen it later.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Button onClick={() => void finalize()}>Finalize</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

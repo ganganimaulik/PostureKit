@@ -40,7 +40,7 @@ export async function seedAssessment(patientId: string, suffix: string) {
     imageId: image.id,
     width: 1000,
     height: 2000,
-    landmarks: [{ id: 'EAR_R', x: 400, y: 700, source: 'ai', confirmed: false, confidence: 0.9 }],
+    landmarks: [{ id: 'EAR_R', x: 400, y: 700, source: 'ai', confirmed: true, confidence: 0.9 }],
     calibration: { rollCorrectionDeg: 0 },
     completed: false,
   }

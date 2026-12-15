@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { extractText, getDocumentProxy } from 'unpdf'
-import { confirmEveryLandmark } from './flows.ts'
+import { expectCompleteView } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
 import { makeJpeg } from './photos.ts'
 
@@ -34,13 +34,12 @@ test('a standing assessment from photos to PDF', async ({ page }) => {
   }
 
   await page.getByRole('link', { name: 'Continue to analyse' }).click()
-  for (const [, tab] of VIEWS) await confirmEveryLandmark(page, tab)
+  for (const [, tab] of VIEWS) await expectCompleteView(page, tab)
   await expect(page.getByRole('toolbar').getByText('Saved')).toBeVisible()
   await page.getByRole('link', { name: 'Review', exact: true }).click()
   await expect(page.getByText('Ready to finalize')).toBeVisible()
   await expect(page.getByRole('table', { name: 'Right vs left' })).toBeVisible()
   await page.getByRole('button', { name: 'Finalize' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
   await expect(page.getByText('Assessment finalized.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Report', exact: true }).click()

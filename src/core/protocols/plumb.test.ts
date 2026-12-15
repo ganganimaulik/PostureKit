@@ -42,7 +42,7 @@ describe('plumb line', () => {
 })
 
 describe('guidedSteps', () => {
-  it('lists required landmarks that are estimated and unconfirmed, or missing', () => {
+  it('lists required landmarks that are estimated or missing', () => {
     const estimated = {
       ...landmark('ASIS_R', 1, 1),
       source: 'estimated' as const,
@@ -60,6 +60,7 @@ describe('guidedSteps', () => {
       'ACR_R',
       'ACR_L',
       'ASIS_R',
+      'ASIS_L',
       'PAT_R',
       'PAT_L',
       'TT_R',

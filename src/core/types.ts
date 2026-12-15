@@ -42,6 +42,7 @@ export interface Landmark extends Point {
   // x, y: px in the stored image, origin top-left, y down
   id: string
   source: LandmarkSource
+  /** Set automatically on placement. Older drafts can contain false. */
   confirmed: boolean
   confidence?: number
 }

@@ -87,7 +87,7 @@ export function AnalyseStep() {
             >
               {definition.label}
               <Badge variant={toReview.length === 0 ? 'default' : 'secondary'}>
-                {toReview.length === 0 ? 'Complete' : `${toReview.length} to review`}
+                {toReview.length === 0 ? 'Complete' : `${toReview.length} to place`}
               </Badge>
             </button>
           )

@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { addSittingPhotos, confirmAndFinalize, newSittingAssessment } from './flows.ts'
+import { addSittingPhotos, reviewAndFinalize, newSittingAssessment } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
 
 // docs/SPEC.md §11: WCAG 2.1 AA for forms and navigation. axe checks each screen, empty and with
@@ -86,10 +86,10 @@ test('an assessment from capture to report, and compare', async ({ page }) => {
   await page.getByRole('tab', { name: 'Landmarks' }).click()
   await expectAccessible(page, 'analyse, landmarks')
   await page.getByRole('link', { name: 'Review', exact: true }).click()
-  await expect(page.getByText('Not ready to finalize')).toBeVisible()
+  await expect(page.getByText('Ready to finalize')).toBeVisible()
   await expectAccessible(page, 'review, draft')
   await page.getByRole('link', { name: 'Capture', exact: true }).click()
-  await confirmAndFinalize(page)
+  await reviewAndFinalize(page)
   await expectAccessible(page, 'review, finalized')
   await page.getByRole('link', { name: 'Report', exact: true }).click()
   await page.getByRole('button', { name: 'Create report' }).click()
@@ -101,7 +101,7 @@ test('an assessment from capture to report, and compare', async ({ page }) => {
   await page.goto(patient)
   await newSittingAssessment(page)
   await addSittingPhotos(page)
-  await confirmAndFinalize(page)
+  await reviewAndFinalize(page)
   await page.goto(patient)
   await expect(page.locator('.recharts-surface')).toBeVisible()
   await expectAccessible(page, 'patient with trends')

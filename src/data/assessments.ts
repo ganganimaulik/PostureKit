@@ -251,7 +251,7 @@ export const viewsRepo = {
     )
   },
 
-  /** New landmarks (re-run AI, and the editor in M4); `completed` follows the confirm rule. */
+  /** New landmarks (re-run AI, and the editor in M4); `completed` follows the placement rule. */
   async updateLandmarks(
     id: string,
     landmarks: Landmark[],

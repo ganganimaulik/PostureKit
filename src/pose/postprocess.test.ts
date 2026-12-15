@@ -128,15 +128,15 @@ describe('postprocessPose', () => {
 })
 
 describe('mergeRerun', () => {
-  const lm = (id: string, x: number, confirmed: boolean): Landmark => ({
+  const lm = (id: string, x: number, manual: boolean): Landmark => ({
     id,
     x,
     y: 0,
-    source: confirmed ? 'manual' : 'ai',
-    confirmed,
+    source: manual ? 'manual' : 'ai',
+    confirmed: true,
   })
 
-  it('replaces only unconfirmed landmarks', () => {
+  it('refreshes automatic placements and preserves manual edits', () => {
     const existing = [lm('A', 1, true), lm('B', 2, false), lm('C', 3, false)]
     const fresh = [lm('A', 10, false), lm('B', 20, false), lm('D', 40, false)]
     expect(mergeRerun(existing, fresh)).toEqual([

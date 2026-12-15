@@ -152,11 +152,11 @@ export function CaptureStep() {
               className={buttonVariants({ variant: 'outline' })}
               to={`/assessments/${assessment.id}/analyse`}
             >
-              Verify landmarks <ArrowRight aria-hidden />
+              Edit landmarks <ArrowRight aria-hidden />
             </Link>
           </div>
           <p className="text-sm text-muted-foreground">
-            From saved photos. Check the landmarks before using these results.
+            From saved photos. You can adjust landmarks in Analyse.
           </p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             {summary.map((group) => (
@@ -256,12 +256,22 @@ export function CaptureStep() {
         ))}
       </div>
 
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
         {captured > 0 && !processing ? (
-          <Link to={`/assessments/${assessment.id}/analyse`} className={buttonVariants()}>
-            Continue to analyse
-            <ArrowRight aria-hidden />
-          </Link>
+          <>
+            <Link
+              to={`/assessments/${assessment.id}/analyse`}
+              className={buttonVariants({ variant: pending.length ? 'default' : 'outline' })}
+            >
+              Continue to analyse
+              <ArrowRight aria-hidden />
+            </Link>
+            {pending.length === 0 && (
+              <Link to={`/assessments/${assessment.id}/review`} className={buttonVariants()}>
+                Continue to review <ArrowRight aria-hidden />
+              </Link>
+            )}
+          </>
         ) : (
           <Button disabled>
             Continue to analyse

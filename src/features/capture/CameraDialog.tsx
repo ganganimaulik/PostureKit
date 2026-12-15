@@ -34,11 +34,14 @@ export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogPro
   const { stream, error, devices, ready, onPlaying, reconnect } = useCamera(open, video, deviceId)
   const [aspect, setAspect] = useState(1)
   const [turns, setTurns] = useState(0)
+  const [markers, setMarkers] = useState(false)
+  const standingSide = !!live && view?.protocol === 'standing' && view.kind === 'side'
   const preview = useLivePreview(
     video,
     ready && !live?.busy ? stream : null,
     live ? view?.id : undefined,
     turns,
+    standingSide && markers,
   )
   const [timer, setTimer] = useState(false)
   // A timer belongs to one stream. Reconnecting must never resume an old countdown.
@@ -88,6 +91,7 @@ export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogPro
   }, [countdown, stream])
 
   const close = () => {
+    setMarkers(false)
     setCountdown(null)
     onClose()
   }
@@ -196,7 +200,13 @@ export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogPro
         </div>
 
         {live && !error && (
-          <LivePanel reading={preview.reading} message={live.busy ?? preview.message} />
+          <LivePanel
+            key={view?.id}
+            reading={preview.reading}
+            message={live.busy ?? preview.message}
+            markers={standingSide ? markers : undefined}
+            toggleMarkers={() => setMarkers((m) => !m)}
+          />
         )}
         {live?.error && (
           <p role="alert" className="px-3 text-sm text-amber-300">

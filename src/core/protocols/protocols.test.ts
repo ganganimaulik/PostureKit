@@ -138,7 +138,7 @@ describe('initialLandmarks', () => {
       x: 460,
       y: 160,
       source: 'ai',
-      confirmed: false,
+      confirmed: true,
       confidence: 0.8,
     })
     expect(landmarks.get('EAR_L')).toMatchObject({ x: 540, source: 'ai', confidence: 0.9 })
@@ -149,7 +149,7 @@ describe('initialLandmarks', () => {
     // ASIS_R: right hip moved up by 10 % of the right hip-to-shoulder distance.
     const hipToShoulder = distance({ x: 440, y: 900 }, { x: 400, y: 300 })
     const asis = landmarks.get('ASIS_R')
-    expect(asis).toMatchObject({ source: 'estimated', confirmed: false })
+    expect(asis).toMatchObject({ source: 'estimated', confirmed: true })
     expect(asis?.x).toBeCloseTo(440, 9)
     expect(asis?.y).toBeCloseTo(900 - ESTIMATOR.asisUp * hipToShoulder, 9)
     expect(asis?.confidence).toBeUndefined()
@@ -286,7 +286,7 @@ describe('initialLandmarks', () => {
   it('without a pose, places every auto landmark from the template (all estimated)', () => {
     const feet = initialLandmarks('posterior_feet', null, SIZE)
     expect(feet).toHaveLength(8)
-    expect(feet.every((l) => l.source === 'estimated' && !l.confirmed)).toBe(true)
+    expect(feet.every((l) => l.source === 'estimated' && l.confirmed)).toBe(true)
     // docs/SPEC.md §8.1: left leg at 35 % of the width, right at 65 %; heights 20/55/65/85 %.
     const feetById = byId(feet)
     expect(feetById.get('CALF_L')).toMatchObject({ x: 350, y: 400 })
@@ -377,7 +377,7 @@ describe('view review and finalize', () => {
       .filter((l) => l.required)
       .map((l) => ({ id: l.id, x: 1, y: 1, source: 'manual', confirmed: true }))
 
-  it('a view is complete when every required landmark is confirmed', () => {
+  it('a view is complete when every required landmark is placed, even in older drafts', () => {
     expect(reviewView('lateral_right', confirmedAll('lateral_right'))).toEqual({
       complete: true,
       toReview: [],
@@ -385,10 +385,11 @@ describe('view review and finalize', () => {
     const unconfirmed = confirmedAll('anterior').map((l) =>
       l.id === 'TT_L' ? { ...l, confirmed: false } : l,
     )
+    expect(reviewView('anterior', unconfirmed).complete).toBe(true)
     const missing = unconfirmed.filter((l) => l.id !== 'EAR_R')
     expect(reviewView('anterior', missing)).toEqual({
       complete: false,
-      toReview: ['EAR_R', 'TT_L'],
+      toReview: ['EAR_R'],
     })
   })
 
@@ -407,7 +408,7 @@ describe('view review and finalize', () => {
     expect(finalizeBlockers('standing', withFeet)).toEqual([
       {
         view: 'posterior_feet',
-        reason: 'unconfirmed',
+        reason: 'missing-landmarks',
         landmarks: VIEWS.posterior_feet.landmarks.map((l) => l.id),
       },
     ])

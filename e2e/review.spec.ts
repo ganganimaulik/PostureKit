@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addSittingPhotos, confirmView, newSittingAssessment } from './flows.ts'
+import { addSittingPhotos, newSittingAssessment } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
 
 // Review, finalize, reopen, the dashboard, patient trends and reference ranges (docs/SPEC.md §5,
@@ -21,24 +21,16 @@ test('review, finalize and reopen; the dashboard and trends follow', async ({ pa
   await expect(drafts).toContainText('0 of 2 views ready')
   await drafts.getByRole('link', { name: /Add photos/ }).click()
   await expect(page).toHaveURL(/\/capture$/)
-  await addSittingPhotos(page)
-
-  // Review lists what blocks finalizing.
   await page.getByRole('link', { name: 'Review', exact: true }).click()
   await expect(page.getByText('Not ready to finalize')).toBeVisible()
-  await expect(
-    page.getByRole('link', { name: 'Right side: 9 landmarks to confirm.' }),
-  ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Finalize' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Capture', exact: true }).click()
+  await addSittingPhotos(page)
+
+  await page.getByRole('link', { name: 'Continue to review' }).click()
   await expect(page.getByRole('table', { name: 'Head and neck' })).toContainText(
     'Craniovertebral angle (CVA) (right)',
   )
-
-  await page.getByRole('link', { name: 'Right side: 9 landmarks to confirm.' }).click()
-  await confirmView(page, /Right side/)
-  await confirmView(page, /Left side/)
-  await expect(page.getByRole('toolbar').getByText('Saved')).toBeVisible()
-  await page.getByRole('link', { name: 'Continue to review' }).click()
 
   await expect(page.getByText('Ready to finalize')).toBeVisible()
   await expect(page.getByRole('table', { name: 'Right vs left' })).toBeVisible()
@@ -48,7 +40,6 @@ test('review, finalize and reopen; the dashboard and trends follow', async ({ pa
     .getByLabel('Clinician notes and recommendations')
     .fill('Raise the screen; review in 6 weeks.')
   await page.getByRole('button', { name: 'Finalize' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
   await expect(page.getByText('Assessment finalized.')).toBeVisible()
   await expect(page.getByText(/^Finalized \d{2} \w{3} \d{4}/)).toBeVisible()
   await expect(page.getByText('Raise the screen; review in 6 weeks.')).toBeVisible()
@@ -87,7 +78,6 @@ test('review, finalize and reopen; the dashboard and trends follow', async ({ pa
   // Clear the saved notes and finalize before the debounced save runs.
   await page.getByLabel('Clinician notes and recommendations').fill('')
   await page.getByRole('button', { name: 'Finalize' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
   await expect(page.getByText('No notes.')).toBeVisible()
   await page.reload()
   await expect(page.getByText('No notes.')).toBeVisible()

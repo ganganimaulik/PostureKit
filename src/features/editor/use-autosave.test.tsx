@@ -53,7 +53,7 @@ describe('useAutosave', () => {
     const { unmount } = renderHook(() =>
       useAutosave(store, save, vi.fn<(error: unknown) => void>()),
     )
-    act(() => store.getState().confirm('HH'))
+    act(() => store.getState().nudge('HH', 1, 0))
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
     expect(save).toHaveBeenCalledOnce()
@@ -71,7 +71,7 @@ describe('useAutosave', () => {
     })
     const onError = vi.fn<(error: unknown) => void>()
     const { result } = renderHook(() => useAutosave(store, save, onError))
-    act(() => store.getState().confirm('HH'))
+    act(() => store.getState().nudge('HH', 1, 0))
     await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS))
     expect(result.current).toBe('error')
     expect(onError).toHaveBeenCalledOnce()

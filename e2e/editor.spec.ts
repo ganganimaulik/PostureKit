@@ -68,28 +68,25 @@ test('edit with the keyboard, undo and redo, and it saves', async ({ page }) => 
   await openEditor(page, { anterior: 'front.jpg' })
   await canvas(page).focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByText('Right ear lobule · AI 95 % · to review')).toBeVisible()
+  await expect(page.getByText('Right ear lobule · AI 95 %')).toBeVisible()
 
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Shift+ArrowDown')
-  await expect(page.getByText('Right ear lobule · Placed by hand · confirmed')).toBeVisible()
+  await expect(page.getByText('Right ear lobule · Placed by hand')).toBeVisible()
   await page.keyboard.press('ControlOrMeta+z')
-  await expect(page.getByText('Right ear lobule · AI 95 % · to review')).toBeVisible()
+  await expect(page.getByText('Right ear lobule · AI 95 %')).toBeVisible()
   await page.keyboard.press('ControlOrMeta+Shift+z')
-  await expect(page.getByText('Right ear lobule · Placed by hand · confirmed')).toBeVisible()
+  await expect(page.getByText('Right ear lobule · Placed by hand')).toBeVisible()
 
-  // Enter confirms an estimated landmark where it is.
   for (let i = 0; i < 4; i++) await page.keyboard.press('Tab')
-  await expect(page.getByText('Right ASIS · Estimated · to review')).toBeVisible()
-  await page.keyboard.press('Enter')
-  await expect(page.getByText('Right ASIS · Estimated · confirmed')).toBeVisible()
+  await expect(page.getByText('Right ASIS · Estimated')).toBeVisible()
 
   await expect(page.getByRole('toolbar').getByText('Saved')).toBeVisible()
   await page.reload()
   await showLandmarks(page)
-  await expect(row(page, 'Right ear lobule')).toContainText('Placed by hand · confirmed')
-  await expect(row(page, 'Right ASIS')).toContainText('Estimated · confirmed')
-  await expect(page.getByRole('tab', { name: /Front/ })).toContainText('10 to review')
+  await expect(row(page, 'Right ear lobule')).toContainText('Placed by hand')
+  await expect(row(page, 'Right ASIS')).toContainText('Estimated')
+  await expect(page.getByRole('tab', { name: /Front/ })).toContainText('Complete')
 })
 
 test('drag a landmark with the mouse, with the loupe', async ({ page }) => {
@@ -103,40 +100,37 @@ test('drag a landmark with the mouse, with the loupe', async ({ page }) => {
   await expect(page.locator('canvas.rounded-full')).toBeVisible()
   await page.mouse.up()
   await expect(page.locator('canvas.rounded-full')).toHaveCount(0)
-  await expect(page.getByText('Right acromion · Placed by hand · confirmed')).toBeVisible()
+  await expect(page.getByText('Right acromion · Placed by hand')).toBeVisible()
   const end = await landmarkAt(page, 'ACR_R')
   expect(end.x).toBeGreaterThan(start.x + 15)
   // The shoulder level follows the moved point.
   await expect(page.getByRole('button', { name: /Shoulder level/ })).toBeVisible()
 })
 
-test('Re-run AI keeps confirmed landmarks and can be undone', async ({ page }) => {
+test('Re-run AI keeps manual placements and can be undone', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await canvas(page).focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('ArrowLeft')
-  await expect(page.getByText('Right ear lobule · Placed by hand · confirmed')).toBeVisible()
+  await expect(page.getByText('Right ear lobule · Placed by hand')).toBeVisible()
   await page.getByRole('button', { name: 'Re-run AI' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Re-run AI' }).click()
-  await expect(page.getByText('Unconfirmed landmarks updated.')).toBeVisible()
+  await expect(page.getByText('Automatic placements updated.')).toBeVisible()
   await showLandmarks(page)
-  await expect(row(page, 'Right ear lobule')).toContainText('Placed by hand · confirmed')
-  await expect(row(page, 'Left ear lobule')).toContainText('AI 95 % · to review')
+  await expect(row(page, 'Right ear lobule')).toContainText('Placed by hand')
+  await expect(row(page, 'Left ear lobule')).toContainText('AI 95 %')
   await page.getByRole('button', { name: 'Undo' }).click()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(row(page, 'Right ear lobule')).toContainText('AI 95 % · to review')
+  await expect(row(page, 'Right ear lobule')).toContainText('AI 95 %')
 })
 
-test('confirm all includes estimates and can be undone', async ({ page }) => {
+test('AI and estimated points are ready without confirmation', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
-  await page.getByRole('button', { name: 'Confirm all (12)' }).click()
   await expect(page.getByRole('button', { name: /^Confirm/ })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /Front/ })).toContainText('Complete')
   await showLandmarks(page)
-  await expect(row(page, 'Left patella centre')).toContainText('AI 95 % · confirmed')
-  await expect(row(page, 'Left tibial tuberosity')).toContainText('Estimated · confirmed')
-  await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(row(page, 'Left patella centre')).toContainText('to review')
+  await expect(row(page, 'Left patella centre')).toContainText('AI 95 %')
+  await expect(row(page, 'Left tibial tuberosity')).toContainText('Estimated')
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
 })
 
 test('scale and vertical reference tools', async ({ page }) => {
@@ -197,8 +191,8 @@ test('guided placement on the heel close-up', async ({ page }) => {
   await expect(page.getByText('Step 3 of 8: Right Achilles insertion.')).toBeVisible()
   await page.getByRole('button', { name: 'Stop' }).click()
   await showLandmarks(page)
-  await expect(row(page, 'Right calf midline')).toContainText('Placed by hand · confirmed')
-  await expect(row(page, 'Right Achilles midpoint')).toContainText('Estimated · to review')
+  await expect(row(page, 'Right calf midline')).toContainText('Placed by hand')
+  await expect(row(page, 'Right Achilles midpoint')).toContainText('Estimated')
 })
 
 test('place and remove an optional landmark', async ({ page }) => {
@@ -208,7 +202,7 @@ test('place and remove an optional landmark', async ({ page }) => {
   await page.getByRole('button', { name: 'Place ASIS', exact: true }).click()
   const box = (await canvas(page, 'Right side').boundingBox())!
   await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.5)
-  await expect(row(page, 'ASIS (optional)')).toContainText('Placed by hand · confirmed')
+  await expect(row(page, 'ASIS (optional)')).toContainText('Placed by hand')
   await page.getByRole('button', { name: 'Remove ASIS', exact: true }).click()
   await expect(row(page, 'ASIS (optional)')).toContainText('Not placed')
   // The facing direction can be flipped from the tools.
@@ -218,18 +212,13 @@ test('place and remove an optional landmark', async ({ page }) => {
   )
 })
 
-test('phones keep a single confirm button when selecting a point @phone', async ({ page }) => {
+test('phones need no confirmation when selecting a point @phone', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Confirm all (12)' })).toBeVisible()
   await showLandmarks(page)
-  await expect(row(page, 'Right ear lobule')).toContainText('AI 95 % · to review')
+  await expect(row(page, 'Right ear lobule')).toContainText('AI 95 %')
   await row(page, 'Right ear lobule')
     .getByRole('button', { name: /^Right ear lobule/ })
     .click()
-  const confirm = page.getByRole('button', { name: /^Confirm/ })
-  await expect(confirm).toHaveCount(1)
-  await expect(confirm).toBeInViewport({ ratio: 1 })
-  await confirm.click()
-  await expect(row(page, 'Right ear lobule')).toContainText('confirmed')
+  await expect(page.getByRole('button', { name: /^Confirm/ })).toHaveCount(0)
 })

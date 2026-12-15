@@ -558,3 +558,23 @@ Short dated entries: what was decided, and why. Newest last.
 - Preliminary readings use the existing measurement definitions with visible, in-frame AI points.
   Hide readings for missing or multiple people and conflicting side views. The standard editor,
   confirmation requirements, and final reports are unchanged.
+
+## 2026-12-15 · Standing measurements in Quick Live
+
+- Only standing front, back and side previews opt into extra estimates, including those views
+  within Combined. Each estimate carries an amber **Estimated** label. The live panel does
+  not modify saved landmarks, report formulas, reference ranges or finalization.
+- Recompute the existing anatomical estimates from visible, in-frame keypoints. Template
+  points are excluded. CVA and shoulder angle both depend on the same inferred C7.
+- The front knee reading is the signed bend of the projected hip–knee–ankle segments.
+  Inward knee bend is labelled valgus, outward varus. The back ankle reading is a 2D
+  knee–ankle–heel bend. It does not measure the calcaneal axis from a heel close-up.
+  Body lean uses the ankle-to-shoulder line relative to image vertical.
+- The dashed plumb reference uses the existing foot anchors. Offsets are percentages of
+  preview width and vary with framing. Use calibrated photos for distances in centimetres.
+- Side pelvic tilt is opt-in. Mark the near ASIS and PSIS with two round magenta dots,
+  turn on **Pelvic tilt**, then check that the two rings follow those dots and that facing
+  is correct. Colour detection can mistake clothing for markers. If the pair is ambiguous,
+  the reading is omitted. Use the editor to place the points manually on a saved photo.
+- Synthetic pose and camera tests verify the calculations and interface. The new estimates
+  have not been validated for clinical accuracy.

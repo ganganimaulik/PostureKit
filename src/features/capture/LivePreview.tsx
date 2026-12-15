@@ -42,6 +42,16 @@ export function LiveSkeleton({ reading }: { reading: Reading }) {
       stroke="#5eead4"
       strokeWidth={Math.max(width, height) / 400}
     >
+      {reading.plumbX != null && (
+        <line
+          x1={reading.plumbX}
+          x2={reading.plumbX}
+          y1={0}
+          y2={height}
+          stroke="white"
+          strokeDasharray="6 5"
+        />
+      )}
       {edges.map(([i, j]) => {
         const a = visible[i],
           b = visible[j]
@@ -61,11 +71,40 @@ export function LiveSkeleton({ reading }: { reading: Reading }) {
             />
           ),
       )}
+      {reading.markers?.map((p, i) => (
+        <circle
+          key={'marker' + i}
+          cx={p.x}
+          cy={p.y}
+          r={Math.max(width, height) / 110}
+          stroke="white"
+          fill="none"
+        />
+      ))}
+      {reading.markers?.[0] && reading.markers[1] && (
+        <line
+          x1={reading.markers[0].x}
+          y1={reading.markers[0].y}
+          x2={reading.markers[1].x}
+          y2={reading.markers[1].y}
+          stroke="#fbbf24"
+        />
+      )}
     </svg>
   )
 }
 
-export function LivePanel({ reading, message }: { reading?: Reading | null; message: string }) {
+export function LivePanel({
+  reading,
+  message,
+  markers,
+  toggleMarkers,
+}: {
+  reading?: Reading | null
+  message: string
+  markers?: boolean
+  toggleMarkers: () => void
+}) {
   return (
     <section
       aria-label="Live measurements"
@@ -73,20 +112,46 @@ export function LivePanel({ reading, message }: { reading?: Reading | null; mess
     >
       <div className="flex items-center gap-3 text-xs">
         <strong className="shrink-0 text-teal-300">Live · Preliminary</strong>
-        <span className="text-white/80">
+        <span className="flex-1 text-white/80">
           {reading
             ? (reading.hint ??
               (reading.measurements.length
-                ? 'Verify landmarks after capture'
+                ? reading.measurements.length > 3
+                  ? 'Scroll for more readings'
+                  : 'Edit landmarks after capture'
                 : 'No reliable measurements yet'))
             : message}
         </span>
+        {markers !== undefined && (
+          <button
+            type="button"
+            aria-pressed={markers}
+            onClick={toggleMarkers}
+            className="shrink-0 rounded-md border border-white/30 px-2 py-2 text-amber-200"
+          >
+            Pelvic tilt {markers ? 'on' : 'off'}
+          </button>
+        )}
       </div>
-      <dl className="mt-1 flex min-h-12 gap-5 overflow-x-auto whitespace-nowrap">
+      {markers && (
+        <p className="mt-1 text-xs text-amber-200">
+          {reading?.markers?.length === 2
+            ? 'Check both marker rings. Live estimate only.'
+            : 'Place two round magenta dots on the near ASIS and PSIS. Keep both visible.'}
+        </p>
+      )}
+      <dl className="mt-1 grid max-h-[min(19svh,10rem)] min-h-12 grid-cols-2 gap-x-3 gap-y-2 overflow-y-auto overscroll-contain sm:grid-cols-3 lg:grid-cols-4">
         {reading?.measurements.map((m) => (
           <div key={m.key}>
-            <dt className="text-xs text-white/70">{m.label}</dt>
-            <dd className="font-medium tabular-nums">{m.value}</dd>
+            <dt className="text-xs text-white/80">
+              {m.label}
+              {m.estimated && (
+                <span className="ml-1 inline-block rounded bg-amber-400/15 px-1 font-medium text-amber-200">
+                  Estimated
+                </span>
+              )}
+            </dt>
+            <dd className="text-sm font-medium tabular-nums">{m.value}</dd>
           </div>
         ))}
       </dl>

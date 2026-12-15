@@ -226,11 +226,10 @@ export function ContextBar({
                 'This assessment is finalized. You can zoom and check the landmarks here.'
               ) : (
                 <>
-                  Drag to adjust a point. Review all points before you confirm.
+                  Drag a point to adjust it.
                   <span className="max-md:hidden">
                     {' '}
-                    Keyboard: Tab picks a point, the arrow keys nudge it (Shift: 10 px), Enter
-                    confirms it.
+                    Keyboard: Tab picks a point, the arrow keys nudge it (Shift: 10 px).
                   </span>
                 </>
               )}

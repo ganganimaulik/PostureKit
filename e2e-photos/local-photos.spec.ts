@@ -225,7 +225,7 @@ const VIEW_LABEL: Record<string, string> = {
 }
 
 /**
- * docs/SPEC.md §10, M6: confirms every landmark, finalizes and saves the report PDF to
+ * docs/SPEC.md §10, M6: finalizes and saves the report PDF to
  * test-results/photos/ for a look at real photos in print. Views switch with the tabs, so each
  * editor saves as it closes.
  */
@@ -238,14 +238,12 @@ async function finalizeAndReport(page: Page, run: Run) {
       .getByRole('tab', { name: new RegExp(`^${label}`) })
     await tab.click()
     await expect(page.getByRole('application', { name: /photo with landmarks$/ })).toBeVisible()
-    await page.getByRole('button', { name: /^Confirm all/ }).click()
     await expect(tab).toContainText('Complete')
   }
   await expect(toolbar.getByText('Saved')).toBeVisible()
   await page.getByRole('link', { name: 'Review', exact: true }).click()
   await expect(page.getByText('Ready to finalize')).toBeVisible()
   await page.getByRole('button', { name: 'Finalize' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
   await expect(page.getByText('Assessment finalized.')).toBeVisible()
   await page.getByRole('link', { name: 'Report', exact: true }).click()
   await page.getByRole('button', { name: 'Create report' }).click()

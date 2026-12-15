@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { extractText, getDocumentProxy } from 'unpdf'
-import { confirmEveryLandmark } from './flows.ts'
 import { finishSetup, addPatient } from './helpers.ts'
 import { makeJpeg } from './photos.ts'
 
@@ -46,7 +45,7 @@ test('Quick Live covers all three postures on one stream', async ({ page }) => {
       .click()
   }
   await expect(dialog).toHaveCount(0)
-  await page.getByRole('link', { name: 'Verify landmarks' }).click()
+  await page.getByRole('link', { name: 'Edit landmarks' }).click()
   await expect(page.getByRole('tablist', { name: 'Views' }).getByRole('tab')).toHaveCount(9)
 })
 
@@ -61,12 +60,8 @@ test('one batch of photos produces one combined PDF', async ({ page }) => {
   ).setFiles(views.map(([id]) => ({ name: id + '.jpg', mimeType: 'image/jpeg', buffer })).reverse())
   await page.getByRole('button', { name: 'Add 9 photos' }).click()
   await expect(page.getByText('Photo added', { exact: true })).toHaveCount(9)
-  await page.getByRole('link', { name: 'Continue to analyse' }).click()
-  for (const [, label] of views) await confirmEveryLandmark(page, label)
-  await expect(page.getByRole('toolbar').getByText('Saved')).toBeVisible()
   await page.getByRole('link', { name: 'Continue to review' }).click()
   await page.getByRole('button', { name: 'Finalize' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalize' }).click()
   await expect(page.getByText('Assessment finalized.')).toBeVisible()
   await page.getByRole('link', { name: 'Report', exact: true }).click()
   await page.getByRole('button', { name: 'Create report' }).click()

@@ -38,29 +38,11 @@ describe('editor store: confirm rules', () => {
     expect(store.getState().selectedId).toBe('C7')
   })
 
-  it('an estimated landmark can be confirmed where it is', () => {
+  it('auto-confirms legacy placements without an undo step', () => {
     const store = sideView()
-    store.getState().confirm('C7')
-    expect(byId(store, 'C7')).toMatchObject({
-      x: 470,
-      y: 420,
-      source: 'estimated',
-      confirmed: true,
-    })
-  })
-
-  it('confirms all placed landmarks in one undo step', () => {
-    const store = sideView()
-    store.getState().confirmAll()
-    expect(byId(store, 'TRAGUS')?.confirmed).toBe(true)
-    expect(byId(store, 'HH')?.confirmed).toBe(true)
+    expect(byId(store, 'HH')).toMatchObject({ source: 'ai', confirmed: true })
     expect(byId(store, 'C7')).toMatchObject({ source: 'estimated', confirmed: true })
-    // Nothing left to confirm: no new undo step.
-    store.getState().confirmAll()
-    store.getState().undo()
-    expect(byId(store, 'C7')?.confirmed).toBe(false)
-    expect(byId(store, 'HH')?.confirmed).toBe(false)
-    expect(byId(store, 'ASIS_S')?.confirmed).toBe(true)
+    expect(store.getState().past).toHaveLength(0)
   })
 
   it('removes optional landmarks only', () => {
@@ -128,17 +110,14 @@ describe('editor store: dragging', () => {
 })
 
 describe('editor store: undo and redo', () => {
-  it('undoes and redoes moves, confirmations and calibration', () => {
+  it('undoes and redoes moves and calibration', () => {
     const store = sideView()
     const original = store.getState().landmarks
     store.getState().move('HH', { x: 520, y: 620 })
-    store.getState().confirm('C7')
     store.getState().setCalibration({ anteriorSign: -1 })
 
     store.getState().undo()
     expect(store.getState().calibration.anteriorSign).toBe(1)
-    store.getState().undo()
-    expect(byId(store, 'C7')?.confirmed).toBe(false)
     store.getState().undo()
     expect(store.getState().landmarks).toEqual(original)
     store.getState().undo() // nothing left
@@ -146,7 +125,6 @@ describe('editor store: undo and redo', () => {
 
     store.getState().redo()
     expect(byId(store, 'HH')).toMatchObject({ x: 520, source: 'manual', confirmed: true })
-    store.getState().redo()
     store.getState().redo()
     expect(store.getState().calibration.anteriorSign).toBe(-1)
     store.getState().redo() // nothing left

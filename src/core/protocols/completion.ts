@@ -1,19 +1,19 @@
 // Review state of views (docs/SPEC.md §5.5, §9): a view is complete when every required landmark
-// is confirmed; finalizing needs every included view complete.
+// is placed; finalizing needs every included view complete.
 
 import type { Landmark, Protocol, ViewId } from '../types'
 import { getView, PROTOCOLS, type LandmarkDefinition } from './views'
 
 export interface ViewReview {
   complete: boolean
-  /** Required landmarks that are unconfirmed or not placed, in the view's order. */
+  /** Required landmarks that are missing, in the view's order. */
   toReview: string[]
 }
 
 export function reviewView(view: ViewId, landmarks: readonly Landmark[]): ViewReview {
-  const byId = new Map(landmarks.map((l) => [l.id, l]))
+  const placed = new Set(landmarks.map((l) => l.id))
   const toReview = getView(view)
-    .landmarks.filter((def) => def.required && byId.get(def.id)?.confirmed !== true)
+    .landmarks.filter((def) => def.required && !placed.has(def.id))
     .map((def) => def.id)
   return { complete: toReview.length === 0, toReview }
 }
@@ -27,7 +27,7 @@ export interface ViewState {
 
 export type FinalizeBlocker =
   | { view: ViewId; reason: 'not-captured' }
-  | { view: ViewId; reason: 'unconfirmed'; landmarks: string[] }
+  | { view: ViewId; reason: 'missing-landmarks'; landmarks: string[] }
 
 /**
  * What stops an assessment being finalized. Every required view must be captured or excluded
@@ -47,20 +47,19 @@ export function finalizeBlockers(
     }
     if (state.excluded) continue
     const { complete, toReview } = reviewView(id, state.landmarks)
-    if (!complete) blockers.push({ view: id, reason: 'unconfirmed', landmarks: toReview })
+    if (!complete) blockers.push({ view: id, reason: 'missing-landmarks', landmarks: toReview })
   }
   return blockers
 }
 
 /**
- * Guided placement (docs/SPEC.md §9): the required landmarks that are estimated and not yet
- * confirmed, or not placed, in the view's head-to-foot order.
+ * Guided placement (docs/SPEC.md §9): the required landmarks that are estimated or missing, in the view's head-to-foot order.
  */
 export function guidedSteps(view: ViewId, landmarks: readonly Landmark[]): LandmarkDefinition[] {
   const byId = new Map(landmarks.map((l) => [l.id, l]))
   return getView(view).landmarks.filter((def) => {
     if (!def.required) return false
     const landmark = byId.get(def.id)
-    return !landmark || (landmark.source === 'estimated' && !landmark.confirmed)
+    return !landmark || landmark.source === 'estimated'
   })
 }

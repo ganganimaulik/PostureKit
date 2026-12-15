@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Download, type Page } from '@playwright/test'
-import { addSittingPhotos, confirmAndFinalize, newSittingAssessment } from './flows.ts'
+import { addSittingPhotos, reviewAndFinalize, newSittingAssessment } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
 
 // Reports, the compare screen and the comparison PDF (docs/SPEC.md §5.5, §5.6, §10, M6), with
-// the fake estimator. Phones can't confirm landmarks, so these run on the wide layouts.
+// the fake estimator.
 
 /** Clicks the download link and checks the file is a PDF of a sensible size. */
 async function downloadPdf(page: Page, testInfo: { outputPath(name: string): string }) {
@@ -30,7 +30,7 @@ test('a finalized assessment makes, downloads, regenerates and deletes its repor
   await page.getByRole('link', { name: 'Report', exact: true }).click()
   await expect(page.getByText('Finalize the assessment first')).toBeVisible()
   await page.getByRole('link', { name: 'Capture', exact: true }).click()
-  await confirmAndFinalize(page)
+  await reviewAndFinalize(page)
 
   await page.getByRole('link', { name: 'Report', exact: true }).click()
   await page.getByRole('button', { name: 'Create report' }).click()
@@ -74,7 +74,7 @@ test('compare two finalized assessments and make the comparison report', async (
     await expect(page.getByRole('button', { name: 'Compare' })).toHaveCount(0)
     await newSittingAssessment(page)
     await addSittingPhotos(page)
-    await confirmAndFinalize(page)
+    await reviewAndFinalize(page)
     await page.goto(patientPage)
   }
 
