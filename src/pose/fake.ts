@@ -14,8 +14,23 @@ export class FakePoseEstimator implements PoseEstimator {
     onProgress?.({ stage: 'runtime' })
   }
 
-  async detectImage(src: PoseSource, opts: { view: ViewId }): Promise<RawPose[]> {
-    const points = FAKE_POSES[opts.view]
+  async detectImage(
+    src: PoseSource,
+    opts: { view: ViewId; movementMs?: number },
+  ): Promise<RawPose[]> {
+    let points = FAKE_POSES[opts.view]
+    // A two-second squat cycle for camera integration tests.
+    if (
+      opts.movementMs !== undefined &&
+      (opts.view === 'squat_left' || opts.view === 'squat_right')
+    ) {
+      const standing = FAKE_POSES[opts.view === 'squat_left' ? 'lateral_left' : 'lateral_right']!
+      const t = Math.max(0, (0.7 - Math.cos((opts.movementMs * Math.PI) / 1000)) / 1.7)
+      points = points?.map(([x, y, v], i) => {
+        const [sx, sy] = standing[i]!
+        return [sx + (x - sx) * t, sy + (y - sy) * t, v] as const
+      })
+    }
     if (!points) return []
     return [
       {

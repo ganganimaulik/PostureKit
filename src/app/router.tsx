@@ -43,6 +43,13 @@ export const createRoutes = (): RouteObject[] => [
           { path: 'patients', Component: PatientsPage },
           { path: 'patients/new', lazy: { Component: patientForm } },
           { path: 'patients/:patientId', Component: PatientDetailPage },
+          {
+            path: 'patients/:patientId/movement',
+            lazy: {
+              Component: async () =>
+                (await import('@/features/movement/MovementPage')).MovementPage,
+            },
+          },
           { path: 'patients/:patientId/edit', lazy: { Component: patientForm } },
           {
             path: 'patients/:patientId/compare',

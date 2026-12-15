@@ -247,8 +247,8 @@ export function DataSettingsPage() {
         </CardHeader>
         <CardContent className="grid gap-3">
           <p className="text-sm text-muted-foreground">
-            A backup is a single .zip file with every patient, assessment, photo and report. Keep it
-            somewhere safe, such as a USB drive or cloud storage.
+            A backup is a single .zip file with every patient, assessment, recording, photo and
+            report. Keep it somewhere safe, such as a USB drive or cloud storage.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={exportBackup} disabled={exporting}>

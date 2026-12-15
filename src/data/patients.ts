@@ -101,7 +101,7 @@ export const patientsRepo = {
   async remove(id: string): Promise<void> {
     await db.transaction(
       'rw',
-      [db.patients, db.assessments, db.views, db.images, db.reports],
+      [db.patients, db.assessments, db.views, db.images, db.reports, db.movements],
       async () => {
         const assessmentIds = await db.assessments.where('patientId').equals(id).primaryKeys()
         const views = await db.views.where('assessmentId').anyOf(assessmentIds).toArray()
@@ -112,6 +112,7 @@ export const patientsRepo = {
           if (view.imageId) unused.delete(view.imageId)
         })
         await db.images.bulkDelete([...unused])
+        await db.movements.where('patientId').equals(id).delete()
         await db.reports.where('assessmentId').anyOf(assessmentIds).delete()
         await db.assessments.bulkDelete(assessmentIds)
         await db.patients.delete(id)

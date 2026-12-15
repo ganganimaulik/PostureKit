@@ -19,6 +19,6 @@ export interface PoseEstimator {
   readonly backend?: string | null
   load(onProgress?: (progress: LoadProgress) => void): Promise<void>
   /** Largest person first. */
-  detectImage(src: PoseSource, opts: { view: ViewId }): Promise<RawPose[]>
+  detectImage(src: PoseSource, opts: { view: ViewId; movementMs?: number }): Promise<RawPose[]>
   dispose(): void
 }

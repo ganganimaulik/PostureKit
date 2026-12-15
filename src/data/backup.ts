@@ -1,7 +1,7 @@
 // Backup export and import (docs/SPEC.md §4). A backup is posturekit-backup-YYYY-MM-DD.zip:
 //   manifest.json   app, schemaVersion, exportedAt, counts
 //   data.json       every table; each Blob field is replaced by a { file, type } reference
-//   images/<id>.jpg, reports/<id>.pdf, logo.<ext>
+//   images/<id>.jpg, reports/<id>.pdf, movements/<id>.mjpg, logo.<ext>
 // Import validates the manifest, upgrades older schema versions, rejects newer ones, then
 // replaces everything or merges (skipping IDs that already exist).
 //
@@ -12,6 +12,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } 
 import { z } from 'zod'
 import { focusSchema } from './focus-schema'
 import { POSTURES, PROTOCOLS, PROTOCOL_IDS } from '@/core'
+import type { Movement } from './movements'
 import { allTables, db, SCHEMA_VERSION } from './db'
 import { BackupError, guardStorage } from './errors'
 import { notifyDataReset } from './maintenance'
@@ -37,6 +38,7 @@ export const TABLE_NAMES = [
   'images',
   'referenceRanges',
   'reports',
+  'movements',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]
@@ -57,6 +59,7 @@ export interface BackupRows {
   views: AssessmentView[]
   images: StoredImage[]
   referenceRanges: StoredReferenceRange[]
+  movements: Movement[]
   reports: Report[]
 }
 
@@ -119,6 +122,7 @@ async function readAllRows(): Promise<BackupRows> {
     views: await db.views.toArray(),
     images: await db.images.toArray(),
     referenceRanges: await db.referenceRanges.toArray(),
+    movements: await db.movements.toArray(),
     reports: await db.reports.toArray(),
   }))
 }
@@ -157,6 +161,12 @@ export async function createBackup(
       })),
     ),
     referenceRanges: rows.referenceRanges,
+    movements: await Promise.all(
+      rows.movements.map(async ({ media, ...row }) => ({
+        ...row,
+        media: await store(`movements/${row.id}.mjpg`, media),
+      })),
+    ),
     reports: await Promise.all(
       rows.reports.map(async ({ pdf, ...rest }) => ({
         ...rest,
@@ -197,6 +207,7 @@ interface DataJson {
   views: AssessmentView[]
   images: (Omit<StoredImage, 'blob'> & { blob: FileRef })[]
   referenceRanges: StoredReferenceRange[]
+  movements: (Omit<Movement, 'media'> & { media: FileRef })[]
   reports: (Omit<Report, 'pdf'> & { pdf: FileRef })[]
 }
 
@@ -216,7 +227,7 @@ const manifestSchema = z.object({
   app: z.literal(BACKUP_APP),
   schemaVersion: z.number().int().positive(),
   exportedAt: timestamp,
-  counts: countsSchema,
+  counts: countsSchema.extend({ movements: z.number().int().nonnegative().default(0) }),
 })
 
 /** Structure checks for the current schema version; extra fields pass through. */
@@ -264,14 +275,42 @@ const dataSchema = z.object({
   referenceRanges: z.array(
     z.looseObject({ measurementId: id, sex: z.enum(['any', 'male', 'female']) }),
   ),
+  movements: z.array(
+    z.object({
+      id,
+      patientId: id,
+      createdAt: timestamp,
+      side: z.enum(['L', 'R']),
+      model: id,
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      media: fileRef,
+      frames: z
+        .array(
+          z.object({
+            ms: z.number().nonnegative(),
+            endByte: z.number().int().positive(),
+            pose: z
+              .object({
+                points: z.array(z.object({ x: z.number(), y: z.number() })).length(4),
+                knee: z.number().min(0).max(180),
+                hip: z.number().min(0).max(180),
+              })
+              .nullable(),
+          }),
+        )
+        .min(2),
+    }),
+  ),
   reports: z.array(z.looseObject({ id, assessmentId: id, createdAt: timestamp, pdf: fileRef })),
 })
 
 /** Turns data.json from schema version n into n + 1. */
 export type BackupMigration = (data: unknown) => unknown
 
-/** None yet: version 1 is the first schema. Add one per new db.version(). */
-export const BACKUP_MIGRATIONS: Readonly<Record<number, BackupMigration>> = {}
+export const BACKUP_MIGRATIONS: Readonly<Record<number, BackupMigration>> = {
+  1: (data) => ({ ...(data as object), movements: [] }),
+}
 
 export function upgradeBackupData(
   data: unknown,
@@ -336,6 +375,20 @@ export async function readBackup(file: Blob): Promise<BackupContents> {
     views: data.views,
     images: data.images.map((row) => ({ ...row, blob: blob(row.blob) })),
     referenceRanges: data.referenceRanges,
+    movements: data.movements.map((row) => {
+      const media = blob(row.media)
+      if (
+        !data.patients.some((p) => p.id === row.patientId) ||
+        row.frames.at(-1)?.endByte !== media.size ||
+        row.frames.some((f, i) =>
+          i === 0
+            ? f.ms !== 0
+            : f.ms <= row.frames[i - 1]!.ms || f.endByte <= row.frames[i - 1]!.endByte,
+        )
+      )
+        throw new BackupError(DAMAGED)
+      return { ...row, media }
+    }),
     reports: data.reports.map((row) => ({ ...row, pdf: blob(row.pdf) })),
   }
 
@@ -355,6 +408,7 @@ async function replaceAll(rows: BackupRows): Promise<ImportSummary> {
   const images = linkedImages(rows)
   await db.images.bulkAdd(images)
   await db.referenceRanges.bulkAdd(rows.referenceRanges)
+  await db.movements.bulkAdd(rows.movements)
   await db.reports.bulkAdd(rows.reports)
   const skipped = zeroCounts()
   skipped.images = rows.images.length - images.length
@@ -400,6 +454,11 @@ async function mergeAll(rows: BackupRows): Promise<ImportSummary> {
     return { ...patient, patientCode: code }
   })
   await db.patients.bulkAdd(patients)
+  const movementIds = await has(
+    rows.movements.map((row) => row.id),
+    (keys) => db.movements.bulkGet(keys),
+  )
+  await db.movements.bulkAdd(keep('movements', rows.movements, (row) => movementIds.has(row.id)))
 
   const local = await db.assessments.bulkGet(rows.assessments.map((a) => a.id))
   const existing = new Map(local.flatMap((a) => (a ? [[a.id, a] as const] : [])))

@@ -38,6 +38,7 @@ export function ImportBackupDialog({ contents, onClose, onImport }: ImportBackup
         ['Assessments', counts.assessments],
         ['Photos', counts.images],
         ['Reports', counts.reports],
+        ['Movement recordings', counts.movements],
         ['Custom reference ranges', counts.referenceRanges],
         ['Clinic details', counts.settings > 0 ? 'Included' : 'None'],
       ]

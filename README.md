@@ -16,6 +16,26 @@ backend: all data stays in the browser (IndexedDB) on one device, and backups ar
 Status: [docs/PROGRESS.md](docs/PROGRESS.md). Decisions and deviations from the spec:
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## Dynamic movement analysis
+
+Open a patient and choose **Dynamic movement → Record squat**. Select the side closest to the
+camera. Keep one person in view from shoulder to feet and pause upright before and after each
+squat. Each recording is a separate visit, saved locally and included in backups. The camera
+captures up to 30 seconds of silent JPEG frames at a target of 15 fps. Pose estimation runs
+after capture.
+
+Select a repetition or key frame to jump to it. Review the hip and knee interior angles at
+normal speed, half speed or quarter speed. The comparison chart scales each repetition to
+its own duration. The table retains elapsed times in seconds. Use the same side and camera
+position across visits for easier comparison.
+
+Phase detection uses a three-frame median of the knee angle. It looks for a return to
+standing (155°) after a bend to 130° or less, with at least 0.5 seconds between standing
+frames. A tracking gap over 350 ms resets detection. These thresholds are heuristics for
+segmenting motion. Shallow or fast repetitions may be missed. Check the overlay and tracking
+gaps before using the estimates. Movement recordings are separate from photo assessments
+and their PDF reports.
+
 ## Focused assessments
 
 In **New assessment → Focused protocols**, choose Neck and shoulders, Desk worker, Lower-limb

@@ -3,6 +3,7 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { assessmentsRepo, imagesRepo, viewsRepo } from './assessments'
+import { movementsRepo } from './movements'
 import { patientsRepo } from './patients'
 import { referenceRangesRepo } from './reference-ranges'
 import { reportsRepo, type ReportsSummary } from './reports'
@@ -103,3 +104,6 @@ export const useLatestReport = (
   useQueryFor([assessmentId, compareAssessmentId], async () =>
     assessmentId ? ((await reportsRepo.latest(assessmentId, compareAssessmentId)) ?? null) : null,
   )
+
+export const useMovements = (patientId: string) =>
+  useQueryFor([patientId], () => movementsRepo.list(patientId))

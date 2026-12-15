@@ -96,6 +96,7 @@ describe('createBackup', () => {
       images: 2,
       referenceRanges: 1,
       reports: 2,
+      movements: 0,
     })
 
     const files = await exportedFiles()
@@ -262,6 +263,7 @@ describe('merge', () => {
       views: 1,
       images: 1,
       reports: 1,
+      movements: 0,
       referenceRanges: 1,
     })
     expect(summary.skipped).toMatchObject({
@@ -271,6 +273,7 @@ describe('merge', () => {
       views: 1,
       images: 1,
       reports: 1,
+      movements: 0,
     })
 
     expect((await settingsRepo.get())?.clinicName).toBe('New Clinic')
@@ -314,6 +317,7 @@ describe('readBackup validation', () => {
       images: 0,
       referenceRanges: 0,
       reports: 0,
+      movements: 0,
     },
     ...overrides,
   })
@@ -325,10 +329,22 @@ describe('readBackup validation', () => {
     images: [],
     referenceRanges: [],
     reports: [],
+    movements: [],
   }
 
   const expectRejects = (file: Blob, message: string | RegExp) =>
     expect(readBackup(file)).rejects.toThrow(message)
+
+  it('opens original backups without movement rows or counts', async () => {
+    const old = manifest({ schemaVersion: 1 })
+    const contents = await readBackup(
+      zipOf({
+        'manifest.json': { ...old, counts: { ...old.counts, movements: undefined } },
+        'data.json': { ...emptyData, movements: undefined },
+      }),
+    )
+    expect(contents.rows.movements).toEqual([])
+  })
 
   it('accepts an empty backup', async () => {
     const contents = await readBackup(
@@ -422,6 +438,7 @@ describe('importBackup errors', () => {
             images: 0,
             referenceRanges: 0,
             reports: 0,
+            movements: 0,
           },
         },
         'data.json': {
@@ -432,6 +449,7 @@ describe('importBackup errors', () => {
           images: [],
           referenceRanges: [],
           reports: [],
+          movements: [],
         },
       }),
     )
@@ -458,4 +476,29 @@ it('keeps assessment selections independent of saved templates across backup and
   await importBackup(backup, 'replace')
   expect((await settingsRepo.get())?.templates).toEqual([updated])
   expect((await assessmentsRepo.get(id))?.focus).toEqual(focus)
+})
+
+it('round trips recordings, merges once and removes media with the patient', async () => {
+  const { movementsRepo } = await import('./movements')
+  const patient = await patientsRepo.create(patientInput())
+  await movementsRepo.save({
+    patientId: patient.id,
+    side: 'L',
+    width: 800,
+    height: 600,
+    model: 'test',
+    media: bytesBlob([1, 2, 3], 'video/x-motion-jpeg'),
+    frames: [
+      { ms: 0, endByte: 1, pose: null },
+      { ms: 90, endByte: 3, pose: null },
+    ],
+  })
+  const backup = await readBackup((await createBackup()).blob)
+  await deleteAllData()
+  await importBackup(backup, 'replace')
+  expect((await importBackup(backup, 'merge')).skipped.movements).toBe(1)
+  const visits = await movementsRepo.list(patient.id)
+  expect(await blobBytes(visits[0]!.media)).toEqual([1, 2, 3])
+  await patientsRepo.remove(patient.id)
+  expect(await movementsRepo.list(patient.id)).toEqual([])
 })

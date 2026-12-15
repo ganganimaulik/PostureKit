@@ -5,6 +5,7 @@
 // Bump SCHEMA_VERSION with it so backups record the version they were made with.
 
 import Dexie, { type EntityTable, type Table } from 'dexie'
+import type { Movement } from './movements'
 import type { RangeSex } from '@/core'
 import type {
   Assessment,
@@ -17,7 +18,7 @@ import type {
 } from './types'
 
 export const DB_NAME = 'posturekit'
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export type PostureKitDB = Dexie & {
   settings: EntityTable<Settings, 'id'>
@@ -26,6 +27,7 @@ export type PostureKitDB = Dexie & {
   views: EntityTable<AssessmentView, 'id'>
   images: EntityTable<StoredImage, 'id'>
   referenceRanges: Table<StoredReferenceRange, [string, RangeSex]>
+  movements: EntityTable<Movement, 'id'>
   reports: EntityTable<Report, 'id'>
 }
 
@@ -41,6 +43,8 @@ db.version(1).stores({
   reports: 'id, assessmentId, createdAt', // PDF stored as a Blob
 })
 
+db.version(2).stores({ movements: 'id, patientId' })
+
 /** Every table, for whole-database operations (backup, delete all). */
 export const allTables = () =>
   [
@@ -51,4 +55,5 @@ export const allTables = () =>
     db.images,
     db.referenceRanges,
     db.reports,
+    db.movements,
   ] as const

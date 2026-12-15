@@ -1,4 +1,4 @@
-import { ChartLine, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Activity, ChartLine, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -252,6 +252,13 @@ export function PatientDetailPage() {
               <Plus aria-hidden />
               New assessment
             </Link>
+            <Link
+              to={`/patients/${patient.id}/movement`}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <Activity aria-hidden />
+              Dynamic movement
+            </Link>
             {assessments && <CompareButton patientId={patient.id} assessments={assessments} />}
             <Link
               to={`/patients/${patient.id}/edit`}
@@ -278,7 +285,7 @@ export function PatientDetailPage() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Delete this patient?"
-        description={`This permanently deletes ${patient.fullName} and all of their assessments, photos and reports. It can't be undone.`}
+        description={`This permanently deletes ${patient.fullName} and all of their assessments, recordings, photos and reports. It can't be undone.`}
         confirmText={patient.patientCode}
         confirmLabel="Delete patient"
         onConfirm={remove}
