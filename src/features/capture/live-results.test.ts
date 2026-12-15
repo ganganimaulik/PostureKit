@@ -122,7 +122,7 @@ it.each(['lateral_right', 'lateral_left'] as const)(
         'cva_' + suffix,
         'shoulder_angle_' + suffix,
         'body_lean',
-        'plumb_sag_tragus',
+        'plumb_sag_tragus_' + suffix,
       ]),
     )
     expect(estimates()).not.toContain('pelvic_tilt_' + suffix)

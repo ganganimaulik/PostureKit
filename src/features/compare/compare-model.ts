@@ -1,7 +1,15 @@
 // Comparing two finalized assessments of one patient (docs/SPEC.md §5.6): A is the earlier,
 // B the later. Change and improved / worse / unchanged follow SPEC §8.5.
 
-import { compareValues, formatValue, getView, measurementById, round1, type Change } from '@/core'
+import {
+  sameProtocol,
+  compareValues,
+  formatValue,
+  getView,
+  measurementById,
+  round1,
+  type Change,
+} from '@/core'
 import type { Assessment } from '@/data'
 import { resultName } from '@/features/review/result-text'
 import { snapshotRows } from '@/features/review/results'
@@ -31,8 +39,7 @@ export function orderPair(a: Assessment, b: Assessment): [Assessment, Assessment
 }
 
 export function compareRows(before: Assessment, after: Assessment): CompareRow[] {
-  if (before.protocol !== after.protocol)
-    throw new Error('Only assessments of one protocol compare.')
+  if (!sameProtocol(before, after)) throw new Error('Only assessments of one protocol compare.')
   const a = new Map(snapshotRows(before.protocol, before.results ?? {}).map((r) => [r.key, r]))
   return snapshotRows(after.protocol, after.results ?? {}).flatMap((rowB): CompareRow[] => {
     const rowA = a.get(rowB.key)

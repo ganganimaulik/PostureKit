@@ -45,11 +45,12 @@ export function assignViews(
   names: readonly string[],
   protocol: Protocol,
   taken: ReadonlySet<ViewId> = new Set(),
+  allowed: readonly ViewId[] = PROTOCOLS[protocol].views,
 ): (ViewId | undefined)[] {
   const used = new Set(taken)
   const guesses = names.map((name) => viewFromFileName(name, protocol))
   const result: (ViewId | undefined)[] = guesses.map((guess) => {
-    if (guess && !used.has(guess)) {
+    if (guess && allowed.includes(guess) && !used.has(guess)) {
       used.add(guess)
       return guess
     }
@@ -57,7 +58,7 @@ export function assignViews(
   })
   return result.map((view) => {
     if (view) return view
-    const next = PROTOCOLS[protocol].views.find((id) => !used.has(id))
+    const next = allowed.find((id) => !used.has(id))
     if (next) used.add(next)
     return next
   })

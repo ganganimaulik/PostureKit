@@ -2,6 +2,7 @@
 // strings, and binary data is stored as Blobs (never base64).
 
 import type {
+  Focus,
   Landmark,
   Protocol,
   RangeSex,
@@ -30,6 +31,7 @@ export interface ClinicDetails {
 /** The single settings row (id 'app'). */
 export interface Settings extends ClinicDetails {
   id: typeof SETTINGS_ID
+  templates?: Focus[]
   lastBackupAt?: string
   /** First-run clinic setup was completed or skipped. */
   setupDoneAt?: string
@@ -72,6 +74,7 @@ export interface Assessment {
   id: string
   patientId: string
   protocol: Protocol
+  focus?: Focus
   status: AssessmentStatus
   assessedAt: string
   clinicianName?: string

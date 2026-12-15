@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner'
 import {
   computeMeasurement,
   evaluateResults,
-  getLandmarkDefinition,
+  type Focus,
   gridSpacingPx,
   guidedSteps,
   levelCross,
@@ -65,6 +65,7 @@ const GUIDED_ZOOM = 2.5
 interface LandmarkEditorProps {
   /** The stored view; it must have a photo and its size. */
   view: AssessmentView & { width: number; height: number }
+  focus?: Focus
   definition: ViewDefinition
   image: Blob
   sex: Sex
@@ -80,6 +81,7 @@ interface LandmarkEditorProps {
  */
 export function LandmarkEditor({
   view,
+  focus,
   definition,
   image,
   sex,
@@ -130,10 +132,12 @@ export function LandmarkEditor({
   const results = useMemo(
     () =>
       evaluateResults(
-        viewMeasurements(view.view).map(({ def, side }) => computeMeasurement(def, side, input)),
+        viewMeasurements(view.view)
+          .map(({ def, side }) => computeMeasurement(def, side, input))
+          .filter((r) => !focus || focus.keys.includes(r.key)),
         { sex, overrides },
       ),
-    [view.view, input, sex, overrides],
+    [view.view, input, sex, overrides, focus],
   )
   const highlighted = results.find((r) => r.key === highlightKey)
   const highlightIds = useMemo(
@@ -148,8 +152,8 @@ export function LandmarkEditor({
     [highlighted],
   )
   const steps = useMemo(
-    () => guidedSteps(view.view, landmarks).map((d) => d.id),
-    [view.view, landmarks],
+    () => guidedSteps(view.view, landmarks, definition).map((d) => d.id),
+    [view.view, landmarks, definition],
   )
 
   const guides = useMemo<CanvasGuides>(() => {
@@ -305,7 +309,12 @@ export function LandmarkEditor({
     setRerunning(true)
     try {
       const fresh = await detectLandmarks(view.view, image, size)
-      store.getState().replaceLandmarks(mergeRerun(store.getState().landmarks, fresh))
+      store.getState().replaceLandmarks(
+        mergeRerun(
+          store.getState().landmarks,
+          fresh.filter((l) => definition.landmarks.some((d) => d.id === l.id)),
+        ),
+      )
       toast.success('Automatic placements updated.')
     } catch (error) {
       toast.error(userMessage(error))
@@ -338,7 +347,7 @@ export function LandmarkEditor({
       if (d) state.nudge(selected, d.x * step, d.y * step)
     } else if ((event.key === 'Delete' || event.key === 'Backspace') && selected && !readOnly) {
       event.preventDefault()
-      if (getLandmarkDefinition(view.view, selected)?.required) {
+      if (definition.landmarks.find((l) => l.id === selected)?.required) {
         toast.info('Required landmarks can’t be removed; move them instead.')
       } else {
         state.remove(selected)
@@ -377,7 +386,7 @@ export function LandmarkEditor({
   })
 
   const selected = shown.find((l) => l.id === selectedId)
-  const selectedDef = selectedId ? getLandmarkDefinition(view.view, selectedId) : undefined
+  const selectedDef = selectedId ? definition.landmarks.find((l) => l.id === selectedId) : undefined
 
   if (bitmap === undefined) {
     return (

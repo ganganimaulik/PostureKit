@@ -2,7 +2,8 @@
 // is placed; finalizing needs every included view complete.
 
 import type { Landmark, Protocol, ViewId } from '../types'
-import { getView, PROTOCOLS, type LandmarkDefinition } from './views'
+import { selectedViews, type Focus } from './focus'
+import { getView, type LandmarkDefinition, type ViewDefinition } from './views'
 
 export interface ViewReview {
   complete: boolean
@@ -10,10 +11,14 @@ export interface ViewReview {
   toReview: string[]
 }
 
-export function reviewView(view: ViewId, landmarks: readonly Landmark[]): ViewReview {
+export function reviewView(
+  view: ViewId,
+  landmarks: readonly Landmark[],
+  definition: ViewDefinition = getView(view),
+): ViewReview {
   const placed = new Set(landmarks.map((l) => l.id))
-  const toReview = getView(view)
-    .landmarks.filter((def) => def.required && !placed.has(def.id))
+  const toReview = definition.landmarks
+    .filter((def) => def.required && !placed.has(def.id))
     .map((def) => def.id)
   return { complete: toReview.length === 0, toReview }
 }
@@ -36,17 +41,19 @@ export type FinalizeBlocker =
 export function finalizeBlockers(
   protocol: Protocol,
   views: readonly ViewState[],
+  focus?: Focus,
 ): FinalizeBlocker[] {
   const byView = new Map(views.map((v) => [v.view, v]))
   const blockers: FinalizeBlocker[] = []
-  for (const id of PROTOCOLS[protocol].views) {
+  for (const definition of selectedViews({ protocol, focus })) {
+    const { id } = definition
     const state = byView.get(id)
     if (!state) {
-      if (!getView(id).optional) blockers.push({ view: id, reason: 'not-captured' })
+      if (!definition.optional) blockers.push({ view: id, reason: 'not-captured' })
       continue
     }
     if (state.excluded) continue
-    const { complete, toReview } = reviewView(id, state.landmarks)
+    const { complete, toReview } = reviewView(id, state.landmarks, definition)
     if (!complete) blockers.push({ view: id, reason: 'missing-landmarks', landmarks: toReview })
   }
   return blockers
@@ -55,9 +62,13 @@ export function finalizeBlockers(
 /**
  * Guided placement (docs/SPEC.md §9): the required landmarks that are estimated or missing, in the view's head-to-foot order.
  */
-export function guidedSteps(view: ViewId, landmarks: readonly Landmark[]): LandmarkDefinition[] {
+export function guidedSteps(
+  view: ViewId,
+  landmarks: readonly Landmark[],
+  definition: ViewDefinition = getView(view),
+): LandmarkDefinition[] {
   const byId = new Map(landmarks.map((l) => [l.id, l]))
-  return getView(view).landmarks.filter((def) => {
+  return definition.landmarks.filter((def) => {
     if (!def.required) return false
     const landmark = byId.get(def.id)
     return !landmark || landmark.source === 'estimated'

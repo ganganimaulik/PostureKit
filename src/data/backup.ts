@@ -10,6 +10,7 @@
 
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from 'fflate'
 import { z } from 'zod'
+import { focusSchema } from './focus-schema'
 import { POSTURES, PROTOCOLS, PROTOCOL_IDS } from '@/core'
 import { allTables, db, SCHEMA_VERSION } from './db'
 import { BackupError, guardStorage } from './errors'
@@ -220,7 +221,13 @@ const manifestSchema = z.object({
 
 /** Structure checks for the current schema version; extra fields pass through. */
 const dataSchema = z.object({
-  settings: z.array(z.looseObject({ id: z.literal(SETTINGS_ID), logo: fileRef.optional() })),
+  settings: z.array(
+    z.looseObject({
+      id: z.literal(SETTINGS_ID),
+      templates: z.array(focusSchema).optional(),
+      logo: fileRef.optional(),
+    }),
+  ),
   patients: z.array(
     z.looseObject({
       id,
@@ -236,6 +243,7 @@ const dataSchema = z.object({
       id,
       patientId: id,
       protocol: z.enum(PROTOCOL_IDS),
+      focus: focusSchema.optional(),
       status: z.enum(['draft', 'finalized']),
       assessedAt: timestamp,
       createdAt: timestamp,

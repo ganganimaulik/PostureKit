@@ -8,12 +8,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { getView, PROTOCOLS, type Protocol, type ViewId } from '@/core'
+import { getView, type Protocol, type ViewId } from '@/core'
 import { assignViews } from '@/features/capture/match-view'
 import { formatBytes } from '@/lib/format'
 
 interface BulkUploadDialogProps {
   files: File[] | null
+  allowed: ViewId[]
   protocol: Protocol
   /** Views that already have a photo; guesses avoid them. */
   taken: ReadonlySet<ViewId>
@@ -34,6 +35,7 @@ export function BulkUploadDialog(props: BulkUploadDialogProps) {
 
 function Assignments({
   files,
+  allowed,
   protocol,
   taken,
   onClose,
@@ -44,6 +46,7 @@ function Assignments({
       files.map((f) => f.name),
       protocol,
       taken,
+      allowed,
     ),
   )
   const choose = (index: number, view: ViewId | undefined) =>
@@ -82,7 +85,7 @@ function Assignments({
               className="h-9 rounded-lg border bg-background px-2 text-sm"
             >
               <option value="">Don&apos;t use</option>
-              {PROTOCOLS[protocol].views.map((view) => (
+              {allowed.map((view) => (
                 <option key={view} value={view}>
                   {getView(view, protocol).label}
                 </option>

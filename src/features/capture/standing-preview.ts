@@ -3,6 +3,7 @@ import {
   directionOf,
   ESTIMATORS,
   getView,
+  resultKey,
   keypointIndex,
   levelFrame,
   plumbBaseX,
@@ -134,7 +135,7 @@ export function standingPreview(input: ViewInput, pose: RawPose, readMarkers?: M
       const value = ((x - plumbX) * (near ? facing : 1) * 100) / width
       const direction = directionOf(def, value)
       extra.push({
-        key: def.id,
+        key: resultKey(def.id, side),
         label: def.label,
         estimated: true,
         value:

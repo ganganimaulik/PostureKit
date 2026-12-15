@@ -38,6 +38,7 @@ export function SetupStep() {
         defaultValues={{
           patientId: assessment.patientId,
           protocol: assessment.protocol,
+          focus: assessment.focus,
           assessedAt: assessment.assessedAt,
           clinicianName: assessment.clinicianName ?? '',
           complaint: assessment.complaint ?? '',

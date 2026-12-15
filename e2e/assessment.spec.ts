@@ -22,7 +22,7 @@ async function startAssessment(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'New assessment' })).toBeVisible()
   // The patient is already chosen when starting from their page.
   await expect(page.getByText('Asha Rao', { exact: true })).toBeVisible()
-  await page.getByRole('radio', { name: 'Standing' }).click()
+  await page.getByRole('radio', { name: 'Standing', exact: true }).click()
   await page.getByRole('button', { name: 'Continue to capture' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Standing assessment' })).toBeVisible()
 }
@@ -257,7 +257,7 @@ test('Quick Live measures a squat from the front and both sides and opens detail
   await finishSetup(page)
   await addPatient(page, 'Test Patient')
   await page.getByRole('link', { name: 'New assessment' }).click()
-  await page.getByRole('radio', { name: 'Squat' }).click()
+  await page.getByRole('radio', { name: 'Squat', exact: true }).click()
   await page.getByRole('button', { name: 'Continue to capture' }).click()
   await page.getByRole('button', { name: 'Start Quick Live' }).click()
   const dialog = page.getByRole('dialog')

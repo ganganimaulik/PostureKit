@@ -1,4 +1,4 @@
-import { reviewView, type Landmark, type ViewCalibration, type ViewId } from '@/core'
+import { selectedViews, reviewView, type Landmark, type ViewCalibration, type ViewId } from '@/core'
 import { db } from './db'
 import { FinalizedError, guardStorage } from './errors'
 import { newId, nowIso } from './ids'
@@ -12,7 +12,7 @@ import type {
 
 export type NewAssessment = Pick<
   Assessment,
-  'patientId' | 'protocol' | 'assessedAt' | 'clinicianName' | 'complaint'
+  'patientId' | 'focus' | 'protocol' | 'assessedAt' | 'clinicianName' | 'complaint'
 >
 
 const touch = (id: string) => db.assessments.update(id, { updatedAt: nowIso() })
@@ -77,7 +77,10 @@ export const assessmentsRepo = {
     return guardStorage(() =>
       db.transaction('rw', [db.assessments, db.views], async () => {
         const existing = await draftOrThrow(id)
-        if (patch.protocol && patch.protocol !== existing.protocol) {
+        if (
+          (patch.protocol && patch.protocol !== existing.protocol) ||
+          ('focus' in patch && JSON.stringify(patch.focus) !== JSON.stringify(existing.focus))
+        ) {
           if ((await db.views.where('assessmentId').equals(id).count()) > 0) {
             throw new Error("The protocol can't change after photos have been added.")
           }
@@ -198,7 +201,12 @@ export const viewsRepo = {
   async saveCapture(input: CaptureInput): Promise<AssessmentView> {
     return guardStorage(() =>
       db.transaction('rw', [db.views, db.images, db.assessments], async () => {
-        await draftOrThrow(input.assessmentId)
+        const assessment = await draftOrThrow(input.assessmentId)
+        const definition = selectedViews(assessment).find((d) => d.id === input.view)
+        if (!definition) throw new Error('View outside protocol')
+        const landmarks = input.landmarks.filter((l) =>
+          definition.landmarks.some((d) => d.id === l.id),
+        )
         const existing = await viewSlot(input.assessmentId, input.view)
         const image: StoredImage = { id: newId(), blob: input.image, createdAt: nowIso() }
         await db.images.add(image)
@@ -210,11 +218,11 @@ export const viewsRepo = {
           imageId: image.id,
           width: input.width,
           height: input.height,
-          landmarks: input.landmarks,
+          landmarks,
           calibration: input.calibration,
           poseModel: input.poseModel,
           captureWarnings: input.captureWarnings,
-          completed: reviewView(input.view, input.landmarks).complete,
+          completed: reviewView(input.view, landmarks, definition).complete,
         }
         await db.views.put(view)
         await touch(input.assessmentId)
@@ -261,12 +269,13 @@ export const viewsRepo = {
       db.transaction('rw', [db.views, db.assessments], async () => {
         const existing = await db.views.get(id)
         if (!existing) throw new Error(`View ${id} not found`)
-        await draftOrThrow(existing.assessmentId)
+        const assessment = await draftOrThrow(existing.assessmentId)
+        const definition = selectedViews(assessment).find((d) => d.id === existing.view)
         await db.views.put({
           ...existing,
           landmarks,
           calibration: calibration ?? existing.calibration,
-          completed: reviewView(existing.view, landmarks).complete,
+          completed: reviewView(existing.view, landmarks, definition).complete,
         })
         await touch(existing.assessmentId)
       }),

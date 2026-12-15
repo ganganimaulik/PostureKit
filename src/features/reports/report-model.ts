@@ -9,14 +9,15 @@ import {
   formatValue,
   getView,
   measurementById,
-  viewsFor,
+  protocolLabel,
+  selectedViews,
+  type Focus,
   withUnit,
   type Protocol,
   type Status,
   type ViewId,
 } from '@/core'
 import type { Assessment, AssessmentView, ClinicDetails, Patient } from '@/data'
-import { PROTOCOL_LABELS } from '@/features/assessments/steps'
 import { measurementLabel, resultName } from '@/features/review/result-text'
 import { snapshotRows, type ResultRow } from '@/features/review/results'
 import { ageInYears, formatDate, sexLabel } from '@/lib/format'
@@ -144,9 +145,13 @@ export function patientFor(patient: Patient | null, assessment: Assessment): Rep
 }
 
 /** Views that weren't measured, e.g. "Back: excluded (patient can't stand unaided)". */
-export function notAssessed(protocol: Protocol, views: readonly AssessmentView[]): string[] {
+export function notAssessed(
+  protocol: Protocol,
+  views: readonly AssessmentView[],
+  focus?: Focus,
+): string[] {
   const byView = new Map(views.map((v) => [v.view, v]))
-  return viewsFor(protocol).flatMap((def) => {
+  return selectedViews({ protocol, focus }).flatMap((def) => {
     const view = byView.get(def.id)
     if (view?.excludedReason) return [`${def.label}: excluded (${view.excludedReason})`]
     if (!view?.imageId) return def.optional ? [] : [`${def.label}: no photo`]
@@ -162,7 +167,7 @@ export function buildReport(inputs: ReportInputs): ReportModel {
   const rows = snapshotRows(assessment.protocol, assessment.results)
   const measured = new Set(views.filter((v) => v.imageId && !v.excludedReason).map((v) => v.view))
 
-  const reportViews: ReportView[] = viewsFor(assessment.protocol)
+  const reportViews: ReportView[] = selectedViews(assessment)
     .filter((def) => measured.has(def.id))
     .map((def) => ({
       id: def.id,
@@ -200,7 +205,7 @@ export function buildReport(inputs: ReportInputs): ReportModel {
   })
 
   return {
-    title: `${PROTOCOL_LABELS[assessment.protocol]} posture assessment`,
+    title: `${protocolLabel(assessment)} posture assessment`,
     clinic: clinicFor(inputs.clinic, inputs.logo),
     patient: patientFor(inputs.patient, assessment),
     summary: (assessment.observations ?? '')
@@ -208,7 +213,7 @@ export function buildReport(inputs: ReportInputs): ReportModel {
       .map((line) => line.trim())
       .filter(Boolean),
     views: reportViews,
-    notAssessed: notAssessed(assessment.protocol, views),
+    notAssessed: notAssessed(assessment.protocol, views, assessment.focus),
     rightLeft,
     plumb,
     notes: assessment.notes?.trim() ?? '',

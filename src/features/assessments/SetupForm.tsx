@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -16,8 +16,10 @@ import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
-import { PROTOCOLS } from '@/core'
-import { userMessage, type NewAssessment } from '@/data'
+import { focusSummary } from './focus-summary'
+import { FocusEditor } from './FocusEditor'
+import { PROTOCOLS, focusedProtocols, selectedViews, type Focus } from '@/core'
+import { useSettings, userMessage, type NewAssessment } from '@/data'
 import { todayIsoDate } from '@/lib/format'
 import { PatientPicker } from './PatientPicker'
 import { setupSchema, type SetupValues } from './setup-schema'
@@ -39,7 +41,7 @@ const PROTOCOL_OPTIONS = [
 ] as const
 
 interface SetupFormProps {
-  defaultValues: SetupValues
+  defaultValues: SetupValues & { focus?: Focus }
   /** The protocol can't change once photos have been added. */
   protocolLocked: boolean
   submitLabel: string
@@ -56,6 +58,16 @@ export function SetupForm({
   readOnly = false,
 }: SetupFormProps) {
   const id = useId()
+  const templates = useSettings()?.templates ?? []
+  const [focus, setFocus] = useState(defaultValues.focus)
+  const [editing, setEditing] = useState(false)
+  const options = [...focusedProtocols, ...templates]
+  if (focus && !options.some((t) => t.name === focus.name && t.keys.join() === focus.keys.join()))
+    options.push(focus)
+  const selected = options.findIndex(
+    (t) => t.name === focus?.name && t.keys.join() === focus.keys.join(),
+  )
+
   const {
     control,
     register,
@@ -68,7 +80,7 @@ export function SetupForm({
 
   const submit = handleSubmit(async (values) => {
     try {
-      await onSubmit(values)
+      await onSubmit({ ...values, protocol: focus ? 'combined' : values.protocol, focus })
     } catch (error) {
       toast.error(userMessage(error))
     }
@@ -108,8 +120,14 @@ export function SetupForm({
               name="protocol"
               render={({ field }) => (
                 <RadioGroup
-                  value={field.value}
-                  onValueChange={(next) => field.onChange(next)}
+                  value={focus ? 'focus-' + selected : field.value}
+                  onValueChange={(next) => {
+                    if (next.startsWith('focus-')) setFocus(options[Number(next.slice(6))])
+                    else {
+                      setFocus(undefined)
+                      field.onChange(next)
+                    }
+                  }}
                   disabled={protocolLocked}
                   className="grid gap-3 sm:grid-cols-2"
                 >
@@ -126,9 +144,54 @@ export function SetupForm({
                       </div>
                     </Field>
                   ))}
+                  <div className="col-span-full mt-1 text-sm font-medium">Focused protocols</div>
+                  {options.map((option, i) => (
+                    <Field
+                      key={i}
+                      orientation="horizontal"
+                      className="min-w-0 items-start rounded-lg border p-3 has-aria-checked:border-primary has-aria-checked:bg-primary/5"
+                    >
+                      <RadioGroupItem value={'focus-' + i} id={id + '-focus-' + i} />
+                      <div className="grid min-w-0 gap-1">
+                        <FieldLabel className="wrap-anywhere" htmlFor={id + '-focus-' + i}>
+                          {option.name}
+                        </FieldLabel>
+                        <FieldDescription>
+                          {i >= focusedProtocols.length &&
+                          i < focusedProtocols.length + templates.length
+                            ? 'Clinic · '
+                            : ''}
+                          {focusSummary(option.keys)}
+                        </FieldDescription>
+                      </div>
+                    </Field>
+                  ))}
                 </RadioGroup>
               )}
             />
+            {focus && (
+              <FieldDescription>
+                {selectedViews({ protocol: 'combined', focus })
+                  .map((d) => d.label)
+                  .join(', ')}
+              </FieldDescription>
+            )}
+            {!protocolLocked && !readOnly && (
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditing(true)}>
+                  {focus ? 'Customize selection' : 'Create custom protocol'}
+                </Button>
+              </div>
+            )}
+            {editing && (
+              <FocusEditor
+                initial={focus}
+                templates={templates}
+                onApply={setFocus}
+                onDelete={() => setFocus(undefined)}
+                onClose={() => setEditing(false)}
+              />
+            )}
           </FieldSet>
 
           <div className="grid gap-6 sm:grid-cols-2">

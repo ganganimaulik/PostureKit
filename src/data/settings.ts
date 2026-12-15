@@ -29,6 +29,8 @@ export const settingsRepo = {
   /** First run done, whether the clinic filled in details or skipped. */
   completeSetup: (details: ClinicDetails = {}) => update({ ...details, setupDoneAt: nowIso() }),
 
+  saveTemplates: (templates: Settings['templates']) => update({ templates }),
+
   recordPersistRequest: () => update({ persistRequestedAt: nowIso() }),
 
   recordBackup: (at: string = nowIso()) => update({ lastBackupAt: at }),

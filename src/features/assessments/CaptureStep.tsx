@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { POSTURES, PROTOCOLS, viewsFor, type ViewDefinition, type ViewId } from '@/core'
+import { POSTURES, PROTOCOLS, selectedViews, type ViewDefinition, type ViewId } from '@/core'
 import { userMessage, viewsRepo } from '@/data'
 import { CameraDialog } from '@/features/capture/CameraDialog'
 import { HEEL_GUIDANCE, SETUP_GUIDANCE } from '@/features/capture/guidance'
@@ -25,7 +25,7 @@ const errorMessage = (error: unknown) =>
 /** /assessments/:id/capture (docs/SPEC.md §5.5 step 2, §6). */
 export function CaptureStep() {
   const { assessment, views } = useAssessmentContext()
-  const definitions = viewsFor(assessment.protocol)
+  const definitions = selectedViews(assessment)
   const byView = new Map(views.map((v) => [v.view, v]))
   const poseStatus = usePoseStatus()
   const [stages, setStages] = useState<Partial<Record<ViewId, ProcessStage>>>({})
@@ -104,7 +104,9 @@ export function CaptureStep() {
           if (input.excluded || !definition || definition.optional) return []
           const measurements = saved?.captureWarnings?.some(blocksPreview)
             ? []
-            : previewMeasurements(input)
+            : previewMeasurements(input).filter(
+                (row) => !assessment.focus || assessment.focus.keys.includes(row.key),
+              )
           return [{ label: definition.label, measurements }]
         })
       : []
@@ -191,14 +193,14 @@ export function CaptureStep() {
           Camera setup
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-          {(assessment.protocol === 'combined' ? POSTURES : [assessment.protocol]).map(
-            (posture) => (
-              <li key={posture}>
-                <strong>{PROTOCOLS[posture].label}</strong> {SETUP_GUIDANCE[posture].join(' ')}{' '}
-                {posture === 'standing' && HEEL_GUIDANCE}
-              </li>
-            ),
-          )}
+          {POSTURES.filter((p) => definitions.some((d) => d.protocol === p)).map((posture) => (
+            <li key={posture}>
+              <strong>{PROTOCOLS[posture].label}</strong> {SETUP_GUIDANCE[posture].join(' ')}{' '}
+              {posture === 'standing' &&
+                definitions.some((d) => d.kind === 'feet') &&
+                HEEL_GUIDANCE}
+            </li>
+          ))}
         </ul>
       </details>
 
@@ -289,10 +291,11 @@ export function CaptureStep() {
         live={
           live && current
             ? {
+                focus: assessment.focus,
                 step: live.total - live.queue.length + 1,
                 total: live.total,
                 queue: live.queue,
-                manual: live.manual,
+                manual: current.kind === 'feet' ? current.id : live.manual,
                 select: (manual) => setLive({ ...live, manual, error: undefined }),
                 busy: stageLabel(stages[current.id]),
                 error: live.error,
@@ -325,6 +328,7 @@ export function CaptureStep() {
       />
       <BulkUploadDialog
         files={bulkFiles}
+        allowed={definitions.map((d) => d.id)}
         protocol={assessment.protocol}
         taken={new Set(views.filter((v) => v.imageId).map((v) => v.view))}
         onClose={() => setBulkFiles(null)}

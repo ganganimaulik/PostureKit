@@ -16,6 +16,23 @@ backend: all data stays in the browser (IndexedDB) on one device, and backups ar
 Status: [docs/PROGRESS.md](docs/PROGRESS.md). Decisions and deviations from the spec:
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## Focused assessments
+
+In **New assessment → Focused protocols**, choose Neck and shoulders, Desk worker, Lower-limb
+alignment, Standing symmetry or Squat mechanics. Each lists its photo and measurement counts.
+These presets are editable starting points for the workflow, not validated clinical protocols.
+
+Use **Create custom protocol** to start empty or **Customize selection** to adapt a preset.
+Check a view to include all its measurements or expand it to select individual measurements
+and sides. Selected screen and pelvic markers require manual placement. A selected heel
+close-up becomes required. Distances marked **needs scale** require calibration.
+
+Use the selection once or name it and check **Save as clinic template**. Select a clinic
+template and choose **Customize selection** to update or delete it. Templates are local to this
+browser and included with clinic settings in a full backup. Each assessment keeps its own
+selection, locked after capture or exclusion. Focused assessments can be compared when they
+use the same measurements and sides.
+
 ## Local setup
 
 Requires Node 24 (see `.nvmrc`) and npm 11.

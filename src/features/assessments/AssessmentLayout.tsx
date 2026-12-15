@@ -26,7 +26,7 @@ import {
 } from '@/data'
 import { formatDate } from '@/lib/format'
 import type { AssessmentContext } from './context'
-import { PROTOCOL_LABELS } from './steps'
+import { protocolLabel } from '@/core'
 import { StepNav } from './StepNav'
 
 /** Finalized assessments are read-only; reopening (after a confirmation) makes them a draft again. */
@@ -83,7 +83,7 @@ export function AssessmentLayout() {
   return (
     <>
       <PageHeader
-        title={`${PROTOCOL_LABELS[assessment.protocol]} assessment`}
+        title={`${protocolLabel(assessment)} assessment`}
         description={`${who} · ${formatDate(assessment.assessedAt)}`}
         actions={
           <>

@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { useDraftSummaries, useRecentFinalized, type AssessmentSummary } from '@/data'
-import { PROTOCOL_LABELS } from '@/features/assessments/steps'
+import { protocolLabel } from '@/core'
 import { formatDate } from '@/lib/format'
 import { draftProgress } from './progress'
 
@@ -39,7 +39,7 @@ function Drafts({ drafts }: { drafts: readonly AssessmentSummary[] }) {
     <ul className="divide-y" aria-label="Drafts to finish">
       {drafts.map((summary) => {
         const { assessment } = summary
-        const progress = draftProgress(assessment.protocol, summary.views)
+        const progress = draftProgress(assessment.protocol, summary.views, assessment.focus)
         return (
           <li key={assessment.id}>
             <Link
@@ -49,7 +49,7 @@ function Drafts({ drafts }: { drafts: readonly AssessmentSummary[] }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{who(summary)}</span>
                 <span className="block text-muted-foreground">
-                  {PROTOCOL_LABELS[assessment.protocol]} · {formatDate(assessment.assessedAt)} ·{' '}
+                  {protocolLabel(assessment)} · {formatDate(assessment.assessedAt)} ·{' '}
                   {progress.ready} of {progress.total} views ready
                 </span>
               </span>
@@ -92,7 +92,7 @@ function Recent({ recent }: { recent: readonly AssessmentSummary[] }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{who(summary)}</span>
                 <span className="block text-muted-foreground">
-                  {PROTOCOL_LABELS[assessment.protocol]} · {formatDate(assessment.assessedAt)}
+                  {protocolLabel(assessment)} · {formatDate(assessment.assessedAt)}
                 </span>
               </span>
               <Badge>Finalized</Badge>

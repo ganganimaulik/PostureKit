@@ -232,3 +232,25 @@ describe('finalize and reopen', () => {
     }
   })
 })
+
+it('limits capture and locks a focused assessment after the first photo', async () => {
+  const { id } = await draft()
+  const focus = { name: 'Tilt', keys: ['head_tilt'] }
+  await assessmentsRepo.update(id, { protocol: 'combined', focus })
+  await expect(viewsRepo.saveCapture(capture(id, { view: 'posterior' }))).rejects.toThrow(
+    'outside protocol',
+  )
+  const landmarks = ['EAR_R', 'EAR_L', 'ACR_R'].map((id) => ({
+    id,
+    x: 1,
+    y: 2,
+    source: 'manual' as const,
+    confirmed: true,
+  }))
+  const view = await viewsRepo.saveCapture(capture(id, { landmarks }))
+  expect(view.completed).toBe(true)
+  expect(view.landmarks.map((l) => l.id)).toEqual(['EAR_R', 'EAR_L'])
+  await expect(assessmentsRepo.update(id, { focus: undefined })).rejects.toThrow(
+    "protocol can't change",
+  )
+})

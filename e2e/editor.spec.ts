@@ -47,7 +47,7 @@ async function openEditor(page: Page, views: Record<string, string>, protocol = 
   await finishSetup(page)
   await addPatient(page, 'Ravi Kumar')
   await page.getByRole('link', { name: 'New assessment' }).click()
-  await page.getByRole('radio', { name: protocol }).click()
+  await page.getByRole('radio', { name: protocol, exact: true }).click()
   await page.getByRole('button', { name: 'Continue to capture' }).click()
   const photo = await makeJpeg(page, 600, 900)
   for (const [view, name] of Object.entries(views)) {

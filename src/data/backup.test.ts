@@ -441,3 +441,21 @@ describe('importBackup errors', () => {
     await expect(importBackup(contents, 'replace')).rejects.toBeInstanceOf(StorageFullError)
   })
 })
+
+it('keeps assessment selections independent of saved templates across backup and restore', async () => {
+  const patient = await patientsRepo.create(patientInput())
+  const focus = { name: 'Tilt', keys: ['head_tilt'] }
+  const { id } = await assessmentsRepo.create({
+    patientId: patient.id,
+    protocol: 'combined',
+    focus,
+    assessedAt: '2026-10-01',
+  })
+  const updated = { ...focus, keys: ['head_tilt', 'shoulder_level_ant'] }
+  await settingsRepo.saveTemplates([updated])
+  const backup = await readBackup((await createBackup()).blob)
+  await clearDatabase()
+  await importBackup(backup, 'replace')
+  expect((await settingsRepo.get())?.templates).toEqual([updated])
+  expect((await assessmentsRepo.get(id))?.focus).toEqual(focus)
+})

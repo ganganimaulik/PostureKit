@@ -199,8 +199,8 @@ export function ReviewStep() {
         : evaluate(assessment.protocol, views, {
             sex: patient?.sex ?? 'unspecified',
             overrides,
-          }),
-    [assessment.protocol, views, patient?.sex, overrides],
+          }).filter((row) => !assessment.focus || assessment.focus.keys.includes(row.key)),
+    [assessment.focus, assessment.protocol, views, patient?.sex, overrides],
   )
   const rows = useMemo(
     () =>
@@ -216,6 +216,7 @@ export function ReviewStep() {
   const blockers = finalizeBlockers(
     assessment.protocol,
     views.map((v) => ({ view: v.view, landmarks: v.landmarks, excluded: !!v.excludedReason })),
+    assessment.focus,
   )
 
   if (overrides === undefined) return <PageLoading />

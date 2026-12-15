@@ -10,7 +10,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { reviewView, viewsFor, type ViewDefinition } from '@/core'
+import { reviewView, selectedViews, type ViewDefinition } from '@/core'
 import { useImage, useReferenceRanges, type AssessmentView } from '@/data'
 import { LandmarkEditor } from '@/features/editor/LandmarkEditor'
 import { cn } from '@/lib/utils'
@@ -30,6 +30,7 @@ function ViewEditor({ definition, view }: { definition: ViewDefinition; view: Ph
   return (
     <LandmarkEditor
       view={view}
+      focus={assessment.focus}
       definition={definition}
       image={image}
       sex={patient?.sex ?? 'unspecified'}
@@ -45,7 +46,7 @@ export function AnalyseStep() {
   const { assessment, views } = useAssessmentContext()
   const [params, setParams] = useSearchParams()
   const byView = new Map(views.map((v) => [v.view, v]))
-  const available = viewsFor(assessment.protocol).flatMap((definition) => {
+  const available = selectedViews(assessment).flatMap((definition) => {
     const view = byView.get(definition.id)
     return view && hasPhoto(view) && !view.excludedReason ? [{ definition, view }] : []
   })
@@ -71,7 +72,7 @@ export function AnalyseStep() {
     <>
       <div role="tablist" aria-label="Views" className="mb-4 flex flex-wrap gap-2">
         {available.map(({ definition, view }) => {
-          const { toReview } = reviewView(definition.id, view.landmarks)
+          const { toReview } = reviewView(definition.id, view.landmarks, definition)
           const selected = definition.id === current?.definition.id
           return (
             <button

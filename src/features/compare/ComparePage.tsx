@@ -14,7 +14,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
-import { viewsFor, type ViewId } from '@/core'
+import { sameProtocol, protocolLabel, selectedViews, type ViewId } from '@/core'
 import {
   reportsRepo,
   useAssessment,
@@ -27,7 +27,6 @@ import {
   type AssessmentView,
   type Patient,
 } from '@/data'
-import { PROTOCOL_LABELS } from '@/features/assessments/steps'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -97,7 +96,7 @@ export function ComparePage() {
         ? 'Both assessments must belong to this patient.'
         : first.status !== 'finalized' || second.status !== 'finalized'
           ? 'Both assessments must be finalized.'
-          : first.protocol !== second.protocol
+          : !sameProtocol(first, second)
             ? 'Only assessments of the same protocol can be compared.'
             : null
   if (problem) {
@@ -160,7 +159,7 @@ function Comparison({
     }
   }, [version])
 
-  const views = viewsFor(after.protocol).filter(
+  const views = selectedViews(after).filter(
     (def) => images && (images.before[def.id] || images.after[def.id]),
   )
   const fileName = reportFileName(patient.patientCode, before.assessedAt, after.assessedAt)
@@ -171,7 +170,7 @@ function Comparison({
     try {
       const { renderComparePdf } = await import('@/features/reports/pdf/render')
       const pdf = await renderComparePdf({
-        title: `${PROTOCOL_LABELS[after.protocol]} posture comparison`,
+        title: `${protocolLabel(after)} posture comparison`,
         clinic: clinicFor(settings, await logoDataUrl(settings)),
         patient: patientFor(patient, after),
         before: { date: formatDate(before.assessedAt) },
@@ -198,7 +197,7 @@ function Comparison({
     <>
       <PageHeader
         title="Compare assessments"
-        description={`${patient.fullName} · ${PROTOCOL_LABELS[after.protocol]} · ${formatDate(before.assessedAt)} → ${formatDate(after.assessedAt)}`}
+        description={`${patient.fullName} · ${protocolLabel(after)} · ${formatDate(before.assessedAt)} → ${formatDate(after.assessedAt)}`}
       />
       <div className="grid gap-6">
         <section aria-label="Comparison report" className="grid gap-2">

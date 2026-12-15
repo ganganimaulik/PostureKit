@@ -20,7 +20,7 @@ test('a standing assessment from photos to PDF', async ({ page }) => {
   await finishSetup(page, 'Lakeside Physio')
   await addPatient(page, 'Ravi Kumar')
   await page.getByRole('link', { name: 'New assessment' }).click()
-  await page.getByRole('radio', { name: 'Standing' }).click()
+  await page.getByRole('radio', { name: 'Standing', exact: true }).click()
   await page.getByRole('button', { name: 'Continue to capture' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Standing assessment' })).toBeVisible()
 

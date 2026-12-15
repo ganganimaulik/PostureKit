@@ -11,10 +11,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { Assessment } from '@/data'
-import { PROTOCOL_LABELS } from '@/features/assessments/steps'
+import { sameProtocol, protocolLabel } from '@/core'
 import { formatDate } from '@/lib/format'
 
-const label = (a: Assessment) => `${formatDate(a.assessedAt)} · ${PROTOCOL_LABELS[a.protocol]}`
+const label = (a: Assessment) => `${formatDate(a.assessedAt)} · ${protocolLabel(a)}`
 
 /**
  * Pick two finalized assessments of one protocol to compare (docs/SPEC.md §5.4). Shown once the
@@ -30,11 +30,8 @@ export function CompareButton({
   const finalized = assessments.filter((a) => a.status === 'finalized')
   // Newest first: by default, the latest assessment that has a partner of its protocol and the
   // one before it.
-  const latest = finalized.find((a) =>
-    finalized.some((b) => b.id !== a.id && b.protocol === a.protocol),
-  )
-  const previous =
-    latest && finalized.find((a) => a.id !== latest.id && a.protocol === latest.protocol)
+  const latest = finalized.find((a) => finalized.some((b) => b.id !== a.id && sameProtocol(a, b)))
+  const previous = latest && finalized.find((a) => a.id !== latest.id && sameProtocol(a, latest))
   const [open, setOpen] = useState(false)
   const [first, setFirst] = useState(previous?.id ?? '')
   const [second, setSecond] = useState(latest?.id ?? '')
@@ -48,7 +45,7 @@ export function CompareButton({
       ? 'Pick two assessments.'
       : a.id === b.id
         ? 'Pick two different assessments.'
-        : a.protocol !== b.protocol
+        : !sameProtocol(a, b)
           ? 'Pick two assessments of the same protocol.'
           : null
 

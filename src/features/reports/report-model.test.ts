@@ -183,3 +183,21 @@ describe('report parts', () => {
     expect(signed(0, 'deg')).toBe('0.0°')
   })
 })
+
+it('omits unrelated views from a focused report and its missing photo list', () => {
+  const model = buildReport({
+    assessment: assessment({
+      protocol: 'combined',
+      focus: { name: 'Tilt', keys: ['head_tilt'] },
+      results: { head_tilt: results.head_tilt! },
+    }),
+    patient,
+    clinic: {},
+    views: [view('anterior')],
+    images: {},
+  })
+  expect(model.title).toBe('Tilt posture assessment')
+  expect(model.notAssessed).toEqual([])
+  expect(model.views.map((v) => v.id)).toEqual(['anterior'])
+  expect(model.views[0]?.rows.map((r) => r.key)).toEqual(['head_tilt'])
+})

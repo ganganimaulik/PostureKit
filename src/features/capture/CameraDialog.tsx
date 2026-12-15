@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { getView, type ViewDefinition, type ViewId } from '@/core'
+import { getView, type Focus, type ViewDefinition, type ViewId } from '@/core'
 import { userMessage } from '@/data'
 import { captureVideoFrame } from '@/lib/image'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,7 @@ import { useTilt } from './use-tilt'
 interface CameraDialogProps {
   view: ViewDefinition | null
   live?: {
+    focus?: Focus
     queue: ViewDefinition[]
     manual?: ViewId
     select: (id?: ViewId) => void
@@ -247,7 +248,16 @@ export function CameraDialog({ view: suggested, live, onClose, onCapture }: Came
         {live && !error && (
           <LivePanel
             key={view?.id}
-            reading={preview.reading}
+            reading={
+              preview.reading && live.focus
+                ? {
+                    ...preview.reading,
+                    measurements: preview.reading.measurements.filter((row) =>
+                      live.focus?.keys.includes(row.key),
+                    ),
+                  }
+                : preview.reading
+            }
             message={live.busy ?? preview.message}
             markers={standingSide ? markers : undefined}
             toggleMarkers={() => setMarkers((m) => !m)}
