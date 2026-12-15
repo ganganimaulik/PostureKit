@@ -36,8 +36,8 @@ import { resultName, resultValue, resultView } from './result-text'
 import { byRegion, evaluate, liveRows, snapshotRows, toSnapshot, type ResultRow } from './results'
 import { useDebouncedSave } from './use-debounced-save'
 
-function blockerText(blocker: FinalizeBlocker): string {
-  const view = getView(blocker.view).label
+function blockerText(blocker: FinalizeBlocker,protocol: Assessment['protocol']): string {
+  const view = getView(blocker.view,protocol).label
   if (blocker.reason === 'not-captured') return `${view}: no photo. Add one, or exclude the view.`
   const count = blocker.landmarks.length
   return `${view}: ${count} landmark${count === 1 ? '' : 's'} to confirm.`
@@ -46,6 +46,7 @@ function blockerText(blocker: FinalizeBlocker): string {
 function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow[] }) {
   // Phones: two columns (the reference under the name, the status under the value), so
   // nothing scrolls sideways.
+  const {assessment: contextAssessment} = useAssessmentContext()
   const phone = useIsMobile()
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -81,7 +82,7 @@ function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow
               <tr key={row.key} className="border-t align-top">
                 <td className="px-3 py-2">
                   <span className="block font-medium">{resultName(row)}</span>
-                  <span className="block text-xs text-muted-foreground">{resultView(row)}</span>
+                  <span className="block text-xs text-muted-foreground">{resultView(row,contextAssessment.protocol)}</span>
                   {phone && (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       Reference {reference}
@@ -212,7 +213,7 @@ export function ReviewStep() {
         : liveRows(evaluated),
     [finalized, assessment.results, assessment.protocol, evaluated],
   )
-  const generated = useMemo(() => generateObservations(evaluated).join('\n'), [evaluated])
+  const generated = useMemo(() => generateObservations(evaluated,assessment.protocol).join('\n'), [evaluated,assessment.protocol])
   const blockers = finalizeBlockers(
     assessment.protocol,
     views.map((v) => ({ view: v.view, landmarks: v.landmarks, excluded: !!v.excludedReason })),
@@ -274,7 +275,7 @@ export function ReviewStep() {
                         : `/assessments/${assessment.id}/analyse?view=${blocker.view}`
                     }
                   >
-                    {blockerText(blocker)}
+                    {blockerText(blocker,assessment.protocol)}
                   </Link>
                 </li>
               ))}

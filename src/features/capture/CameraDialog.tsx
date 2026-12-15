@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import type { Protocol, ViewDefinition } from '@/core'
+import type { ViewDefinition } from '@/core'
 import { userMessage } from '@/data'
 import { captureVideoFrame } from '@/lib/image'
 import { cn } from '@/lib/utils'
@@ -17,7 +17,6 @@ import { useTilt } from './use-tilt'
 
 interface CameraDialogProps {
   view: ViewDefinition | null
-  protocol: Protocol
   live?: { step: number; total: number; busy: string | null; error?: string }
   onClose: () => void
   onCapture: (frame: HTMLCanvasElement) => void
@@ -28,7 +27,7 @@ interface CameraDialogProps {
  * rotation for USB cameras mounted sideways, optional 3-second timer and, on touch devices with
  * a rear camera, a level indicator. The frame is captured at the track's native resolution.
  */
-export function CameraDialog({ view, protocol, live, onClose, onCapture }: CameraDialogProps) {
+export function CameraDialog({ view, live, onClose, onCapture }: CameraDialogProps) {
   const open = view !== null
   const [deviceId, setDeviceId] = useState<string>()
   const video = useRef<HTMLVideoElement | null>(null)
@@ -116,7 +115,7 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
             </DialogTitle>
             <DialogDescription className="text-white/75">
               {view?.instruction}
-              {view && prefersPortrait(view.kind, protocol) && ' Portrait framing works best.'}
+              {view && prefersPortrait(view.kind, view.protocol) && ' Portrait framing works best.'}
             </DialogDescription>
           </div>
           <Button
@@ -172,7 +171,7 @@ export function CameraDialog({ view, protocol, live, onClose, onCapture }: Camer
             >
               <Silhouette
                 kind={view.kind}
-                protocol={protocol}
+                protocol={view.protocol}
                 facing={view.defaultAnteriorSign ?? 1}
               />
             </div>

@@ -189,7 +189,7 @@ export function buildReport(inputs: ReportInputs): ReportModel {
 
   const plumb = rows
     .filter((r) => isPlumb(r) && r.value !== null)
-    .map((r) => ({ ...reportRow(r), view: getView(r.view).label }))
+    .map((r) => ({ ...reportRow(r), view: getView(r.view,assessment.protocol).label }))
 
   const included = new Set([...reportViews.flatMap((v) => v.rows), ...plumb].map((r) => r.key))
   const appendix = [

@@ -36,7 +36,9 @@ export function measurementById(id: string): MeasurementDefinition {
 }
 
 export const measurementsFor = (protocol: Protocol): MeasurementDefinition[] =>
-  MEASUREMENTS.filter((m) => m.protocol === protocol)
+  protocol === 'combined'
+    ? [...MEASUREMENTS].sort((a,b) => REGIONS.findIndex(r => r.id === a.region) - REGIONS.findIndex(r => r.id === b.region))
+    : MEASUREMENTS.filter((m) => m.protocol === protocol)
 
 /** Head-to-foot position; unknown ids sort last. */
 export const measurementOrder = (id: string): number => ORDER.get(id) ?? Number.MAX_SAFE_INTEGER

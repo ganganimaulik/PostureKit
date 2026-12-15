@@ -7,7 +7,7 @@ import {
   measurementById,
   withUnit,
   type MeasurementResult,
-  type Side,
+  type Side, type Protocol,
 } from '@/core'
 
 export const SIDE_WORD: Readonly<Record<Side, string>> = { R: 'right', L: 'left' }
@@ -19,7 +19,7 @@ export function resultName(result: MeasurementResult, withSide = true): string {
 }
 
 /** "right side view" */
-export const resultView = (result: MeasurementResult): string => getView(result.view).phrase
+export const resultView = (result: MeasurementResult,protocol?: Protocol): string => getView(result.view,protocol).phrase
 
 /** "2.9° – right side lower (1.2 cm)", or why there is no value. */
 export function resultValue(result: MeasurementResult): string {

@@ -238,13 +238,7 @@ async function finalizeAndReport(page: Page, run: Run) {
       .getByRole('tab', { name: new RegExp(`^${label}`) })
     await tab.click()
     await expect(page.getByRole('application', { name: /photo with landmarks$/ })).toBeVisible()
-    const confirmAi = page.getByRole('button', { name: /^Confirm all AI points/ })
-    if ((await confirmAi.count()) > 0) await confirmAi.click()
-    await page.getByRole('tab', { name: 'Landmarks' }).click()
-    const confirm = page
-      .getByRole('list', { name: 'Landmarks' })
-      .getByRole('button', { name: /^Confirm / })
-    while ((await confirm.count()) > 0) await confirm.first().click()
+    await page.getByRole('button', { name: /^Confirm all/ }).click()
     await expect(tab).toContainText('Complete')
   }
   await expect(toolbar.getByText('Saved')).toBeVisible()

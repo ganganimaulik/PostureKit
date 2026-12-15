@@ -1,6 +1,7 @@
 // Observation generator (docs/SPEC.md §8.5): one sentence per borderline or abnormal result,
 // head to foot. The clinician edits the text before finalizing.
 
+import type { Protocol } from '../types'
 import { getView } from '../protocols/views'
 import type { EvaluatedResult } from './evaluation'
 import { directionOf, formatMagnitude, formatRange, formatValue, round1, withUnit } from './format'
@@ -13,13 +14,13 @@ function valueText(def: Parameters<typeof formatValue>[0], value: number): strin
   return direction ? `${magnitude} ${direction}` : magnitude
 }
 
-export function observationFor(result: EvaluatedResult): string | null {
+export function observationFor(result: EvaluatedResult, protocol?: Protocol): string | null {
   if (result.value === null || (result.status !== 'borderline' && result.status !== 'abnormal')) {
     return null
   }
   const { value } = result
   const def = measurementById(result.measurementId)
-  const view = getView(result.view).phrase
+  const view = getView(result.view,protocol).phrase
   const reference = formatRange(def, result.range?.range ?? null)
   const referenceText = reference ? ` (reference ${reference})` : ''
   const style = def.observation
@@ -53,13 +54,13 @@ export function observationFor(result: EvaluatedResult): string | null {
 }
 
 /** Sentences for every borderline or abnormal result, head to foot (R before L). */
-export function generateObservations(results: readonly EvaluatedResult[]): string[] {
+export function generateObservations(results: readonly EvaluatedResult[],protocol?: Protocol): string[] {
   return [...results]
     .sort(
       (a, b) =>
         measurementOrder(a.measurementId) - measurementOrder(b.measurementId) ||
         (a.side === 'L' ? 1 : 0) - (b.side === 'L' ? 1 : 0),
     )
-    .map(observationFor)
+    .map(result=>observationFor(result,protocol))
     .filter((sentence): sentence is string => sentence !== null)
 }

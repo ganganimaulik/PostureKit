@@ -1,7 +1,9 @@
 // Core domain types (docs/SPEC.md §3). Pure TypeScript: no React, DOM or storage imports
 // (enforced by tsconfig.core.json and the oxlint override for src/core).
 
-export const PROTOCOL_IDS = ['standing', 'sitting', 'squat'] as const
+export const POSTURES = ['standing', 'squat', 'sitting'] as const
+export type Posture = (typeof POSTURES)[number]
+export const PROTOCOL_IDS = [...POSTURES, 'combined'] as const
 export type Protocol = (typeof PROTOCOL_IDS)[number]
 
 export type ViewId =

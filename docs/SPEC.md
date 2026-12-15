@@ -305,7 +305,7 @@ Property tests: rotating every point and the vertical reference by the same angl
 - Three layers: image (static), overlays (`listening(false)`), points. Dragging stays at 50 fps or better on a 2560 px image on a mid-range laptop.
 - Zoom (wheel, pinch, buttons, fit) and pan (drag the background, space + drag, two fingers). Points keep a constant on-screen size at any zoom, with touch targets of at least 44 px. Colour plus icon by status: unconfirmed AI = blue, unconfirmed estimated = amber, confirmed = green.
 - Drag with mouse, touch or pen, with a 3× magnifier loupe offset from the finger. Keyboard: Tab / Shift+Tab cycles landmarks, arrow keys nudge 1 px (Shift: 10 px) in image space, Enter confirms, Delete removes an optional landmark.
-- Moving a point sets `source: 'manual'` and `confirmed: true`. "Confirm all AI points" confirms `ai` points only; `estimated` points must be moved or confirmed one at a time.
+- Moving a point sets `source: 'manual'` and `confirmed: true`. "Confirm all" confirms every placed landmark in the current view in one undoable step, including estimates. Missing landmarks stay unplaced.
 - Guided placement: steps through the required landmarks that are estimated or missing, zooms to the region, shows the name and a one-line palpation hint, and places the point on tap.
 - Overlay toggles: grid (every 10 cm when calibrated, otherwise every 5 % of image height), plumb line (draggable), measurement segments with angle arcs and value labels, level-frame horizontal and vertical references.
 - Tools: Scale, Vertical reference, Flip facing direction (side views).

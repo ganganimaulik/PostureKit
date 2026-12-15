@@ -22,6 +22,7 @@ async function startAssessment(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'New assessment' })).toBeVisible()
   // The patient is already chosen when starting from their page.
   await expect(page.getByText('Asha Rao', { exact: true })).toBeVisible()
+  await page.getByRole('radio', {name:'Standing'}).click()
   await page.getByRole('button', { name: 'Continue to capture' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Standing assessment' })).toBeVisible()
 }

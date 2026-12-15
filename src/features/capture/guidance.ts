@@ -1,7 +1,7 @@
-import type { Protocol, ViewKind } from '@/core'
+import type { Posture, ViewKind } from '@/core'
 
 /** Camera setup guidance shown on the capture step (docs/SPEC.md §6). */
-export const SETUP_GUIDANCE: Readonly<Record<Protocol, readonly string[]>> = {
+export const SETUP_GUIDANCE: Readonly<Record<Posture, readonly string[]>> = {
   standing: [
     'Camera about 1.35 m high and 2.5 m from the patient, level, with the lens square to the patient.',
     'Use portrait framing (turn the tablet, phone or camera): it roughly doubles the detail on the body.',
@@ -18,5 +18,5 @@ export const HEEL_GUIDANCE =
   'Heel close-up: camera at ankle height about 1 m behind the patient, both lower legs and heels filling the frame.'
 
 /** Portrait suits full-body standing views; the sitting scene and heel close-up are flexible. */
-export const prefersPortrait = (kind: ViewKind, protocol: Protocol): boolean =>
+export const prefersPortrait = (kind: ViewKind, protocol: Posture): boolean =>
   protocol === 'standing' && kind !== 'feet'

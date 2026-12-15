@@ -55,8 +55,8 @@ export interface EditorActions {
   /** Puts a landmark on the photo, placed or not (optional landmarks, guided placement). */
   place(id: string, point: Point): void
   confirm(id: string): void
-  /** Confirms the unconfirmed AI landmarks; estimated ones are moved or confirmed one at a time. */
-  confirmAllAi(): void
+  /** Confirms all placed landmarks in this view in one undo step. */
+  confirmAll(): void
   /** Removes an optional landmark. Required landmarks can't be removed. */
   remove(id: string): void
   setCalibration(patch: Partial<ViewCalibration>): void
@@ -207,11 +207,11 @@ export function createEditorStore(init: EditorInit): EditorStore {
         if (landmarks) commit({ landmarks })
       },
 
-      confirmAllAi: () => {
+      confirmAll: () => {
         const { landmarks } = get()
-        if (!landmarks.some((l) => l.source === 'ai' && !l.confirmed)) return
+        if (!landmarks.some((l) => !l.confirmed)) return
         commit({
-          landmarks: landmarks.map((l) => (l.source === 'ai' ? { ...l, confirmed: true } : l)),
+          landmarks: landmarks.map((l) => (l.confirmed ? l : { ...l, confirmed: true })),
         })
       },
 

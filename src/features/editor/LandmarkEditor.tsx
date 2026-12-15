@@ -440,8 +440,7 @@ export function LandmarkEditor({
       />
       {!phone && contextBar}
       {/* Canvas and panel fill the screen below the toolbar: side by side on desktop, the
-          panel as a sheet under the canvas on tablets and phones. Phones put the context bar
-          (the selected point's Confirm) right under the photo, within thumb reach. */}
+          panel as a sheet under the canvas on tablets and phones. Phones put the context bar under the photo. */}
       <div
         ref={phone ? undefined : area}
         style={phone ? undefined : { height: areaHeight ?? undefined }}

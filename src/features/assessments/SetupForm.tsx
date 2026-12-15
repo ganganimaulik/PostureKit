@@ -23,6 +23,7 @@ import { PatientPicker } from './PatientPicker'
 import { setupSchema, type SetupValues } from './setup-schema'
 
 const PROTOCOL_OPTIONS = [
+  {value:'combined', label:'Combined', description:'Standing, squat and sitting in one report. Capture 9 views live or upload the photos together. Heel close-up optional.'},
   {
     value: 'standing',
     label: 'Standing',
@@ -105,7 +106,7 @@ export function SetupForm({
                   value={field.value}
                   onValueChange={(next) => field.onChange(next)}
                   disabled={protocolLocked}
-                  className="grid gap-3 sm:grid-cols-3"
+                  className="grid gap-3 sm:grid-cols-2"
                 >
                   {PROTOCOL_OPTIONS.map((option) => (
                     <Field

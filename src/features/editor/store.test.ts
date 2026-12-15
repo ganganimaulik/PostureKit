@@ -49,16 +49,18 @@ describe('editor store: confirm rules', () => {
     })
   })
 
-  it('"Confirm all AI points" confirms AI landmarks only', () => {
+  it('confirms all placed landmarks in one undo step', () => {
     const store = sideView()
-    store.getState().confirmAllAi()
+    store.getState().confirmAll()
     expect(byId(store, 'TRAGUS')?.confirmed).toBe(true)
     expect(byId(store, 'HH')?.confirmed).toBe(true)
-    expect(byId(store, 'C7')?.confirmed).toBe(false)
+    expect(byId(store, 'C7')).toMatchObject({ source: 'estimated', confirmed: true })
     // Nothing left to confirm: no new undo step.
-    const before = store.getState().past.length
-    store.getState().confirmAllAi()
-    expect(store.getState().past.length).toBe(before)
+    store.getState().confirmAll()
+    store.getState().undo()
+    expect(byId(store, 'C7')?.confirmed).toBe(false)
+    expect(byId(store, 'HH')?.confirmed).toBe(false)
+    expect(byId(store, 'ASIS_S')?.confirmed).toBe(true)
   })
 
   it('removes optional landmarks only', () => {

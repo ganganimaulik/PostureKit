@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  PROTOCOL_IDS,
+  POSTURES,
   DEFAULT_RANGES,
   formatRange,
   measurementsFor,
@@ -152,13 +152,13 @@ export function ReferenceRangesPage() {
       </p>
       <Tabs defaultValue="standing">
         <TabsList>
-          {PROTOCOL_IDS.map((protocol) => (
+          {POSTURES.map((protocol) => (
             <TabsTrigger key={protocol} value={protocol}>
               {PROTOCOL_LABELS[protocol]}
             </TabsTrigger>
           ))}
         </TabsList>
-        {PROTOCOL_IDS.map((protocol) => (
+        {POSTURES.map((protocol) => (
           <TabsContent key={protocol} value={protocol} className="pt-4">
             <ProtocolRanges protocol={protocol} clinic={clinic} onEdit={setEditing} />
           </TabsContent>

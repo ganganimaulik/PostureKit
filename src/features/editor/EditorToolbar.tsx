@@ -85,10 +85,7 @@ export function EditorToolbar({
 }: EditorToolbarProps) {
   const canUndo = useStore(store, (s) => s.past.length > 0)
   const canRedo = useStore(store, (s) => s.future.length > 0)
-  const aiToConfirm = useStore(
-    store,
-    (s) => s.landmarks.filter((l) => l.source === 'ai' && !l.confirmed).length,
-  )
+  const pendingCount = useStore(store, (s) => s.landmarks.filter((l) => !l.confirmed).length)
   const anteriorSign = useStore(store, (s) => s.calibration.anteriorSign)
   const hasScale = useStore(store, (s) => (s.calibration.pxPerCm ?? 0) > 0)
   const hasRoll = useStore(store, (s) => s.calibration.rollCorrectionDeg !== 0)
@@ -102,8 +99,14 @@ export function EditorToolbar({
       aria-label="Editor tools"
       // Phones: one row that scrolls sideways, so the photo keeps the height. `relative` keeps
       // the labels hidden with sr-only (absolute) inside the scroll box, or they widen the page.
-      className="relative flex items-center gap-1.5 max-md:-mx-1 max-md:overflow-x-auto max-md:px-1 max-md:py-0.5 max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0"
+      className="max-md:sticky max-md:top-12 max-md:z-10 max-md:bg-background md:relative flex items-center gap-1.5 max-md:-mx-1 max-md:overflow-x-auto max-md:px-1 max-md:py-0.5 max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0"
     >
+      {!readOnly && pendingCount > 0 && (
+        <Button size="sm" onClick={() => store.getState().confirmAll()}>
+          <CheckCheck aria-hidden />
+          Confirm all ({pendingCount})
+        </Button>
+      )}
       <Button
         variant="outline"
         size="icon-sm"
@@ -235,13 +238,6 @@ export function EditorToolbar({
             >
               <Crosshair aria-hidden />
               Guided<span className="max-md:sr-only"> placement</span> ({guidedSteps.length})
-            </Button>
-          )}
-          {aiToConfirm > 0 && (
-            <Button variant="outline" size="sm" onClick={() => store.getState().confirmAllAi()}>
-              <CheckCheck aria-hidden />
-              Confirm<span className="max-md:sr-only"> all</span> AI
-              <span className="max-md:sr-only"> points</span> ({aiToConfirm})
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onRerun} disabled={rerunning}>

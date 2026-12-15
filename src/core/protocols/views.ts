@@ -1,7 +1,7 @@
 // View and landmark registries (docs/SPEC.md §8.1 and §8.3). Protocols are data: the editor,
 // capture and reports read these definitions instead of hard-coding views or landmarks.
 
-import type { Protocol, Side, ViewId } from '../types'
+import { POSTURES, type Posture, type Protocol, type Side, type ViewId } from '../types'
 import type { PairedKeypoint } from './keypoints'
 
 export type EstimatorId =
@@ -38,7 +38,7 @@ export type ViewKind = 'front' | 'back' | 'side' | 'feet'
 
 export interface ViewDefinition {
   id: ViewId
-  protocol: Protocol
+  protocol: Posture
   kind: ViewKind
   /** Title for tabs and capture cards. */
   label: string
@@ -381,7 +381,7 @@ export interface ProtocolDefinition {
   views: readonly ViewId[]
 }
 
-export const PROTOCOLS: Readonly<Record<Protocol, ProtocolDefinition>> = {
+const INDIVIDUAL: Readonly<Record<Posture, ProtocolDefinition>> = {
   standing: {
     id: 'standing',
     label: 'Standing',
@@ -391,10 +391,24 @@ export const PROTOCOLS: Readonly<Record<Protocol, ProtocolDefinition>> = {
   sitting: { id: 'sitting', label: 'Sitting', views: ['sit_right', 'sit_left'] },
 }
 
-export const getView = (id: ViewId): ViewDefinition => VIEWS[id]
+export const PROTOCOLS: Readonly<Record<Protocol, ProtocolDefinition>> = {
+ ...INDIVIDUAL,
+ combined: {
+  id: 'combined',
+  label: 'Combined',
+  // Assign unnamed photos to all nine required views before the optional close-up.
+  views: POSTURES.flatMap(p => INDIVIDUAL[p].views).sort((a,b) => Number(VIEWS[a].optional) - Number(VIEWS[b].optional)),
+ },
+}
+
+export function getView(id: ViewId, protocol?: Protocol): ViewDefinition {
+ const view = VIEWS[id]
+ if (protocol !== 'combined') return view
+ return {...view, label: `${PROTOCOLS[view.protocol].label} · ${view.label}`, phrase: `${view.protocol} ${view.phrase}`}
+}
 
 export const viewsFor = (protocol: Protocol): ViewDefinition[] =>
-  PROTOCOLS[protocol].views.map(getView)
+  PROTOCOLS[protocol].views.map(id => getView(id, protocol))
 
 export function getLandmarkDefinition(view: ViewId, id: string): LandmarkDefinition | undefined {
   return VIEWS[view].landmarks.find((l) => l.id === id)

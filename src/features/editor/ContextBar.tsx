@@ -1,4 +1,4 @@
-import { Check, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { Button } from '@/components/ui/button'
@@ -226,7 +226,7 @@ export function ContextBar({
                 'This assessment is finalized. You can zoom and check the landmarks here.'
               ) : (
                 <>
-                  Drag a point to move it, or tap it to select and confirm it.
+                  Drag to adjust a point. Review all points before you confirm.
                   <span className="max-md:hidden">
                     {' '}
                     Keyboard: Tab picks a point, the arrow keys nudge it (Shift: 10 px), Enter
@@ -246,16 +246,6 @@ export function ContextBar({
             <span className="text-muted-foreground"> · {landmarkStatus(selected)}</span>
             {def?.hint && <span className="block text-xs text-muted-foreground">{def.hint}</span>}
           </span>
-          {!readOnly && !selected.confirmed && (
-            <Button
-              size="sm"
-              className="max-md:h-11 max-md:px-4"
-              onClick={() => store.getState().confirm(selectedId)}
-            >
-              <Check aria-hidden />
-              Confirm
-            </Button>
-          )}
           {!readOnly && def && !def.required && (
             <Button
               variant="outline"

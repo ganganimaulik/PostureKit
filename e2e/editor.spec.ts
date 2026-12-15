@@ -47,7 +47,7 @@ async function openEditor(page: Page, views: Record<string, string>, protocol = 
   await finishSetup(page)
   await addPatient(page, 'Ravi Kumar')
   await page.getByRole('link', { name: 'New assessment' }).click()
-  if (protocol !== 'Standing') await page.getByRole('radio', { name: protocol }).click()
+  await page.getByRole('radio', { name: protocol }).click()
   await page.getByRole('button', { name: 'Continue to capture' }).click()
   const photo = await makeJpeg(page, 600, 900)
   for (const [view, name] of Object.entries(views)) {
@@ -127,14 +127,14 @@ test('Re-run AI keeps confirmed landmarks and can be undone', async ({ page }) =
   await expect(row(page, 'Right ear lobule')).toContainText('AI 95 % · to review')
 })
 
-test('confirm all AI points leaves the estimates to review', async ({ page }) => {
+test('confirm all includes estimates and can be undone', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
-  await page.getByRole('button', { name: 'Confirm all AI points (8)' }).click()
-  await expect(page.getByRole('button', { name: /Confirm all AI points/ })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: /Front/ })).toContainText('4 to review')
+  await page.getByRole('button', { name: 'Confirm all (12)' }).click()
+  await expect(page.getByRole('button', { name: /^Confirm/ })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: /Front/ })).toContainText('Complete')
   await showLandmarks(page)
   await expect(row(page, 'Left patella centre')).toContainText('AI 95 % · confirmed')
-  await expect(row(page, 'Left tibial tuberosity')).toContainText('Estimated · to review')
+  await expect(row(page, 'Left tibial tuberosity')).toContainText('Estimated · confirmed')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(row(page, 'Left patella centre')).toContainText('to review')
 })
@@ -218,20 +218,18 @@ test('place and remove an optional landmark', async ({ page }) => {
   )
 })
 
-test('phones edit landmarks, with Confirm under the photo @phone', async ({ page }) => {
+test('phones keep a single confirm button when selecting a point @phone', async ({ page }) => {
   await openEditor(page, { anterior: 'front.jpg' })
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Confirm all AI points (8)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm all (12)' })).toBeVisible()
   await showLandmarks(page)
   await expect(row(page, 'Right ear lobule')).toContainText('AI 95 % · to review')
-  // Selecting a point shows its Confirm right under the photo, on screen.
   await row(page, 'Right ear lobule')
     .getByRole('button', { name: /^Right ear lobule/ })
     .click()
-  const confirm = page.getByRole('button', { name: 'Confirm', exact: true })
-  await expect(confirm).toBeInViewport()
-  const photo = (await canvas(page).boundingBox())!
-  expect((await confirm.boundingBox())!.y).toBeGreaterThan(photo.y + photo.height)
+  const confirm = page.getByRole('button', { name: /^Confirm/ })
+  await expect(confirm).toHaveCount(1)
+  await expect(confirm).toBeInViewport({ ratio: 1 })
   await confirm.click()
   await expect(row(page, 'Right ear lobule')).toContainText('confirmed')
 })

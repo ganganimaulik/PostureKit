@@ -1,4 +1,4 @@
-import { Check, MapPin, Trash2 } from 'lucide-react'
+import { MapPin, Trash2 } from 'lucide-react'
 import { useStore } from 'zustand'
 import { Button } from '@/components/ui/button'
 import type { ViewDefinition } from '@/core'
@@ -9,7 +9,7 @@ import { markerKind } from './markers'
 import type { EditorStore } from './store'
 
 /**
- * Every landmark of the view with its status, in head-to-foot order: select, confirm, place
+ * Every landmark of the view with its status, in head-to-foot order: select, place
  * or remove without the canvas (keyboard and screen-reader friendly).
  */
 export function LandmarkList({
@@ -67,17 +67,6 @@ export function LandmarkList({
                 </span>
               </span>
             </button>
-            {!readOnly && landmark && !landmark.confirmed && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => store.getState().confirm(def.id)}
-                aria-label={`Confirm ${def.label}`}
-              >
-                <Check aria-hidden />
-                Confirm
-              </Button>
-            )}
             {!readOnly && !landmark && (
               <Button
                 variant="outline"

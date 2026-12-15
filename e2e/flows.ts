@@ -23,12 +23,9 @@ export async function addSittingPhotos(page: Page) {
   }
 }
 
-/** Confirms every landmark of an analyse view: the AI ones, then the estimated C7. */
 export async function confirmView(page: Page, tab: RegExp) {
   await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: tab }).click()
-  await page.getByRole('button', { name: 'Confirm all AI points (8)' }).click()
-  await page.getByRole('tab', { name: 'Landmarks' }).click()
-  await page.getByRole('button', { name: 'Confirm C7 spinous process' }).click()
+  await page.getByRole('button', { name: 'Confirm all (9)' }).click()
   await expect(
     page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: tab }),
   ).toContainText('Complete')
@@ -48,22 +45,12 @@ export async function confirmAndFinalize(page: Page) {
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 }
 
-/**
- * Confirms every placed landmark of an analyse view, whatever the protocol: the AI ones in one
- * go, then each estimated one from the Landmarks list.
- */
 export async function confirmEveryLandmark(page: Page, tab: string) {
   const viewTab = page
     .getByRole('tablist', { name: 'Views' })
     .getByRole('tab', { name: new RegExp(`^${tab.replace(/[()]/g, '\\$&')}`) })
   await viewTab.click()
   await expect(page.getByRole('application', { name: /photo with landmarks$/ })).toBeVisible()
-  const confirmAi = page.getByRole('button', { name: /^Confirm all AI points/ })
-  if ((await confirmAi.count()) > 0) await confirmAi.click()
-  await page.getByRole('tab', { name: 'Landmarks' }).click()
-  const confirm = page
-    .getByRole('list', { name: 'Landmarks' })
-    .getByRole('button', { name: /^Confirm / })
-  while ((await confirm.count()) > 0) await confirm.first().click()
+  await page.getByRole('button', { name: /^Confirm all/ }).click()
   await expect(viewTab).toContainText('Complete')
 }

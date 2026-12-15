@@ -21,7 +21,7 @@ export function NewAssessmentPage() {
       <SetupForm
         defaultValues={{
           patientId: params.get('patientId') ?? '',
-          protocol: 'standing',
+          protocol: 'combined',
           assessedAt: todayIsoDate(),
           clinicianName: settings?.defaultClinicianName ?? '',
           complaint: '',

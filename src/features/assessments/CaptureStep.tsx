@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { viewsFor, type ViewDefinition, type ViewId } from '@/core'
+import { POSTURES, PROTOCOLS, viewsFor, type ViewDefinition, type ViewId } from '@/core'
 import { userMessage, viewsRepo } from '@/data'
 import { CameraDialog } from '@/features/capture/CameraDialog'
 import { HEEL_GUIDANCE, SETUP_GUIDANCE } from '@/features/capture/guidance'
@@ -188,10 +188,9 @@ export function CaptureStep() {
           Camera setup
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-          {SETUP_GUIDANCE[assessment.protocol].map((line) => (
-            <li key={line}>{line}</li>
+          {(assessment.protocol === 'combined' ? POSTURES : [assessment.protocol]).map(posture => (
+            <li key={posture}><strong>{PROTOCOLS[posture].label}</strong> {SETUP_GUIDANCE[posture].join(' ')} {posture === 'standing' && HEEL_GUIDANCE}</li>
           ))}
-          {assessment.protocol === 'standing' && <li>{HEEL_GUIDANCE}</li>}
         </ul>
       </details>
 
@@ -275,7 +274,6 @@ export function CaptureStep() {
               }
             : undefined
         }
-        protocol={assessment.protocol}
         onClose={() => {
           setCamera(null)
           setLive(null)

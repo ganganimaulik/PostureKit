@@ -84,7 +84,7 @@ function Assignments({
               <option value="">Don&apos;t use</option>
               {PROTOCOLS[protocol].views.map((view) => (
                 <option key={view} value={view}>
-                  {getView(view).label}
+                  {getView(view, protocol).label}
                 </option>
               ))}
             </select>

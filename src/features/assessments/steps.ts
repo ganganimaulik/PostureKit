@@ -9,4 +9,4 @@ export const STEPS = [
 
 export type StepId = (typeof STEPS)[number]['id']
 
-export const PROTOCOL_LABELS = { standing: 'Standing', sitting: 'Sitting', squat: 'Squat' } as const
+export const PROTOCOL_LABELS = { combined: 'Combined', standing: 'Standing', sitting: 'Sitting', squat: 'Squat' } as const
