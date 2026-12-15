@@ -7,7 +7,7 @@ backend: all data stays in the browser (IndexedDB) on one device, and backups ar
 
 - Standing (front, back, both sides, optional heel close-up), sitting (both sides) and squat (front and both sides) protocols
 - Capture with the camera or upload, with a level guide and photo checks
-- Quick Live Assessment with on-device angles and a continuous camera for all three protocols
+- Combined assessment by default, with individual protocols available. Capture four standing, three squat and two sitting views in one Quick Live session or upload them together. Review the landmarks and finalize once for a single PDF.
 - Landmark editor with live measurements, undo, loupe and keyboard control
 - Review, finalize, trends per patient, and comparison of two assessments
 - PDF reports with annotated photos, shared straight from the device

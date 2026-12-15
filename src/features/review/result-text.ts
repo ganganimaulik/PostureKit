@@ -1,13 +1,16 @@
 // How a measurement result reads in the editor panel, the review step and (later) reports.
 
 import {
+  PROTOCOLS,
   formatValue,
   getLandmarkDefinition,
   getView,
   measurementById,
   withUnit,
+  type MeasurementDefinition,
   type MeasurementResult,
-  type Side, type Protocol,
+  type Side,
+  type Protocol,
 } from '@/core'
 
 export const SIDE_WORD: Readonly<Record<Side, string>> = { R: 'right', L: 'left' }
@@ -18,8 +21,13 @@ export function resultName(result: MeasurementResult, withSide = true): string {
   return result.side && withSide ? `${label} (${SIDE_WORD[result.side]})` : label
 }
 
+export function measurementLabel(def: MeasurementDefinition, protocol: Protocol) {
+  return protocol === 'combined' ? `${PROTOCOLS[def.protocol].label} · ${def.label}` : def.label
+}
+
 /** "right side view" */
-export const resultView = (result: MeasurementResult,protocol?: Protocol): string => getView(result.view,protocol).phrase
+export const resultView = (result: MeasurementResult, protocol?: Protocol): string =>
+  getView(result.view, protocol).phrase
 
 /** "2.9° – right side lower (1.2 cm)", or why there is no value. */
 export function resultValue(result: MeasurementResult): string {

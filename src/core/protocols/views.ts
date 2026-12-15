@@ -392,23 +392,29 @@ const INDIVIDUAL: Readonly<Record<Posture, ProtocolDefinition>> = {
 }
 
 export const PROTOCOLS: Readonly<Record<Protocol, ProtocolDefinition>> = {
- ...INDIVIDUAL,
- combined: {
-  id: 'combined',
-  label: 'Combined',
-  // Assign unnamed photos to all nine required views before the optional close-up.
-  views: POSTURES.flatMap(p => INDIVIDUAL[p].views).sort((a,b) => Number(VIEWS[a].optional) - Number(VIEWS[b].optional)),
- },
+  ...INDIVIDUAL,
+  combined: {
+    id: 'combined',
+    label: 'Combined',
+    // Assign unnamed photos to all nine required views before the optional close-up.
+    views: POSTURES.flatMap((p) => INDIVIDUAL[p].views).sort(
+      (a, b) => Number(VIEWS[a].optional) - Number(VIEWS[b].optional),
+    ),
+  },
 }
 
 export function getView(id: ViewId, protocol?: Protocol): ViewDefinition {
- const view = VIEWS[id]
- if (protocol !== 'combined') return view
- return {...view, label: `${PROTOCOLS[view.protocol].label} · ${view.label}`, phrase: `${view.protocol} ${view.phrase}`}
+  const view = VIEWS[id]
+  if (protocol !== 'combined') return view
+  return {
+    ...view,
+    label: `${PROTOCOLS[view.protocol].label} · ${view.label}`,
+    phrase: `${view.protocol} ${view.phrase}`,
+  }
 }
 
 export const viewsFor = (protocol: Protocol): ViewDefinition[] =>
-  PROTOCOLS[protocol].views.map(id => getView(id, protocol))
+  PROTOCOLS[protocol].views.map((id) => getView(id, protocol))
 
 export function getLandmarkDefinition(view: ViewId, id: string): LandmarkDefinition | undefined {
   return VIEWS[view].landmarks.find((l) => l.id === id)

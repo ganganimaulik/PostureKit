@@ -38,3 +38,30 @@ describe('assignViews', () => {
     expect(assignViews(['front.jpg', 'front-2.jpg'], 'standing')).toEqual(['anterior', 'posterior'])
   })
 })
+
+it('matches mixed posture names and fills required views before heels', () => {
+  expect(
+    assignViews(
+      [
+        'sitting left.jpg',
+        'squat-front.jpg',
+        'right seated.jpg',
+        'visit-standing right.jpg',
+        'left squat.jpg',
+      ],
+      'combined',
+    ),
+  ).toEqual(['sit_left', 'squat_front', 'sit_right', 'lateral_right', 'squat_left'])
+  expect(assignViews(Array<string>(10).fill('photo.jpg'), 'combined')).toEqual([
+    'anterior',
+    'posterior',
+    'lateral_right',
+    'lateral_left',
+    'squat_front',
+    'squat_right',
+    'squat_left',
+    'sit_right',
+    'sit_left',
+    'posterior_feet',
+  ])
+})

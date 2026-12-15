@@ -49,7 +49,7 @@ const memoryStorage = (): ProfileStorage & { items: Map<string, string> } => {
 
 describe('chooseDelegate', () => {
   it('works the expected wait out for the largest protocol', () => {
-    expect(PHOTOS_PER_SESSION).toBe(5)
+    expect(PHOTOS_PER_SESSION).toBe(10)
   })
 
   it('measures the CPU, tries the GPU from the third photo, then keeps the faster', () => {

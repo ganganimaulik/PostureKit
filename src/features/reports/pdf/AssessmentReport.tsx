@@ -40,7 +40,7 @@ const PLUMB_COLUMNS: readonly Column<PlumbRow>[] = [
   { title: 'Status', width: '16%', render: (row) => <StatusCell status={row.status} /> },
 ]
 
-/** The standing or sitting report (docs/SPEC.md §10), A4 portrait. */
+/** The assessment report (docs/SPEC.md §10), A4 portrait. */
 export function AssessmentReport({ model }: { model: ReportModel }) {
   return (
     <Document

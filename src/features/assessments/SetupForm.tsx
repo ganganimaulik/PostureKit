@@ -23,7 +23,12 @@ import { PatientPicker } from './PatientPicker'
 import { setupSchema, type SetupValues } from './setup-schema'
 
 const PROTOCOL_OPTIONS = [
-  {value:'combined', label:'Combined', description:'Standing, squat and sitting in one report. Capture 9 views live or upload the photos together. Heel close-up optional.'},
+  {
+    value: 'combined',
+    label: 'Combined',
+    description:
+      'Standing, squat and sitting in one report. Capture 9 views live or upload the photos together. Heel close-up optional.',
+  },
   {
     value: 'standing',
     label: 'Standing',

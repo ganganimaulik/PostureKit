@@ -32,12 +32,12 @@ import { useAssessmentContext } from '@/features/assessments/context'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { resultName, resultValue, resultView } from './result-text'
+import { measurementLabel, resultName, resultValue, resultView } from './result-text'
 import { byRegion, evaluate, liveRows, snapshotRows, toSnapshot, type ResultRow } from './results'
 import { useDebouncedSave } from './use-debounced-save'
 
-function blockerText(blocker: FinalizeBlocker,protocol: Assessment['protocol']): string {
-  const view = getView(blocker.view,protocol).label
+function blockerText(blocker: FinalizeBlocker, protocol: Assessment['protocol']): string {
+  const view = getView(blocker.view, protocol).label
   if (blocker.reason === 'not-captured') return `${view}: no photo. Add one, or exclude the view.`
   const count = blocker.landmarks.length
   return `${view}: ${count} landmark${count === 1 ? '' : 's'} to confirm.`
@@ -46,7 +46,7 @@ function blockerText(blocker: FinalizeBlocker,protocol: Assessment['protocol']):
 function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow[] }) {
   // Phones: two columns (the reference under the name, the status under the value), so
   // nothing scrolls sideways.
-  const {assessment: contextAssessment} = useAssessmentContext()
+  const { assessment } = useAssessmentContext()
   const phone = useIsMobile()
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -82,7 +82,9 @@ function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow
               <tr key={row.key} className="border-t align-top">
                 <td className="px-3 py-2">
                   <span className="block font-medium">{resultName(row)}</span>
-                  <span className="block text-xs text-muted-foreground">{resultView(row,contextAssessment.protocol)}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {resultView(row, assessment.protocol)}
+                  </span>
                   {phone && (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       Reference {reference}
@@ -113,6 +115,7 @@ function ResultsTable({ title, rows }: { title: string; rows: readonly ResultRow
 }
 
 function RightLeftTable({ rows }: { rows: readonly ResultRow[] }) {
+  const { assessment } = useAssessmentContext()
   const pairs = bilateralPairs(rows).filter((p) => p.right.value !== null || p.left.value !== null)
   if (pairs.length === 0) return null
   return (
@@ -140,7 +143,9 @@ function RightLeftTable({ rows }: { rows: readonly ResultRow[] }) {
             const def = measurementById(pair.measurementId)
             return (
               <tr key={pair.measurementId} className="border-t">
-                <td className="px-3 py-2 font-medium">{def.label}</td>
+                <td className="px-3 py-2 font-medium">
+                  {measurementLabel(def, assessment.protocol)}
+                </td>
                 <td className="px-3 py-2">{resultValue(pair.right)}</td>
                 <td className="px-3 py-2">{resultValue(pair.left)}</td>
                 <td className="px-3 py-2">
@@ -213,7 +218,10 @@ export function ReviewStep() {
         : liveRows(evaluated),
     [finalized, assessment.results, assessment.protocol, evaluated],
   )
-  const generated = useMemo(() => generateObservations(evaluated,assessment.protocol).join('\n'), [evaluated,assessment.protocol])
+  const generated = useMemo(
+    () => generateObservations(evaluated, assessment.protocol).join('\n'),
+    [evaluated, assessment.protocol],
+  )
   const blockers = finalizeBlockers(
     assessment.protocol,
     views.map((v) => ({ view: v.view, landmarks: v.landmarks, excluded: !!v.excludedReason })),
@@ -275,7 +283,7 @@ export function ReviewStep() {
                         : `/assessments/${assessment.id}/analyse?view=${blocker.view}`
                     }
                   >
-                    {blockerText(blocker,assessment.protocol)}
+                    {blockerText(blocker, assessment.protocol)}
                   </Link>
                 </li>
               ))}

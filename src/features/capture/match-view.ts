@@ -19,7 +19,11 @@ export function viewFromFileName(name: string, protocol: Protocol): ViewId | und
     .replace(/\.[a-z0-9]+$/, '')
     .replace(/[\s-]+/g, '_')
   if (protocol === 'combined') {
-    const posture = base.includes('squat') ? 'squat' : /sit|seated/.test(base) ? 'sitting' : 'standing'
+    const posture = base.includes('squat')
+      ? 'squat'
+      : /(?:^|[^a-z])(?:sit|seated)/.test(base)
+        ? 'sitting'
+        : 'standing'
     return viewFromFileName(name, posture)
   }
   // Longest ids first, so "posterior_feet" wins over "posterior".

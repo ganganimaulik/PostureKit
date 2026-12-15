@@ -17,7 +17,7 @@ import {
 } from '@/core'
 import type { Assessment, AssessmentView, ClinicDetails, Patient } from '@/data'
 import { PROTOCOL_LABELS } from '@/features/assessments/steps'
-import { resultName } from '@/features/review/result-text'
+import { measurementLabel, resultName } from '@/features/review/result-text'
 import { snapshotRows, type ResultRow } from '@/features/review/results'
 import { ageInYears, formatDate, sexLabel } from '@/lib/format'
 
@@ -180,7 +180,7 @@ export function buildReport(inputs: ReportInputs): ReportModel {
       const def = measurementById(p.measurementId)
       const text = (value: number | null) => (value === null ? '—' : formatValue(def, value))
       return {
-        name: def.label,
+        name: measurementLabel(def, assessment.protocol),
         right: text(p.right.value),
         left: text(p.left.value),
         difference: p.difference === null ? '—' : signed(p.difference, def.unit),
@@ -189,14 +189,14 @@ export function buildReport(inputs: ReportInputs): ReportModel {
 
   const plumb = rows
     .filter((r) => isPlumb(r) && r.value !== null)
-    .map((r) => ({ ...reportRow(r), view: getView(r.view,assessment.protocol).label }))
+    .map((r) => ({ ...reportRow(r), view: getView(r.view, assessment.protocol).label }))
 
   const included = new Set([...reportViews.flatMap((v) => v.rows), ...plumb].map((r) => r.key))
   const appendix = [
     ...new Set(rows.filter((r) => included.has(r.key)).map((r) => r.measurementId)),
   ].map((id) => {
     const def = measurementById(id)
-    return { name: def.label, definition: def.definition }
+    return { name: measurementLabel(def, assessment.protocol), definition: def.definition }
   })
 
   return {

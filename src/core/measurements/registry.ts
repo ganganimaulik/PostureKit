@@ -23,6 +23,9 @@ export const REGIONS: readonly { id: RegionId; label: string }[] = [
   { id: 'feet', label: 'Ankles and feet' },
 ]
 
+const COMBINED_MEASUREMENTS = REGIONS.flatMap((region) =>
+  MEASUREMENTS.filter((m) => m.region === region.id),
+)
 const BY_ID = new Map(MEASUREMENTS.map((m) => [m.id, m]))
 const ORDER = new Map(MEASUREMENTS.map((m, index) => [m.id, index]))
 
@@ -37,7 +40,7 @@ export function measurementById(id: string): MeasurementDefinition {
 
 export const measurementsFor = (protocol: Protocol): MeasurementDefinition[] =>
   protocol === 'combined'
-    ? [...MEASUREMENTS].sort((a,b) => REGIONS.findIndex(r => r.id === a.region) - REGIONS.findIndex(r => r.id === b.region))
+    ? [...COMBINED_MEASUREMENTS]
     : MEASUREMENTS.filter((m) => m.protocol === protocol)
 
 /** Head-to-foot position; unknown ids sort last. */

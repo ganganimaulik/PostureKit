@@ -1,4 +1,4 @@
-import type { Point, Protocol, Side, ViewId } from '../types'
+import type { Point, Posture, Side, ViewId } from '../types'
 
 export type Unit = 'deg' | 'cm'
 
@@ -79,7 +79,7 @@ export interface SecondaryValue {
 export interface MeasurementDefinition<R extends string = string> {
   /** Base id. Bilateral measurements produce `${id}_r` and `${id}_l`. */
   id: string
-  protocol: Protocol
+  protocol: Posture
   label: string
   region: RegionId
   /** ['R', 'L'] for bilateral measurements; unset for a single result. */

@@ -20,7 +20,7 @@ export function observationFor(result: EvaluatedResult, protocol?: Protocol): st
   }
   const { value } = result
   const def = measurementById(result.measurementId)
-  const view = getView(result.view,protocol).phrase
+  const view = getView(result.view, protocol).phrase
   const reference = formatRange(def, result.range?.range ?? null)
   const referenceText = reference ? ` (reference ${reference})` : ''
   const style = def.observation
@@ -54,13 +54,16 @@ export function observationFor(result: EvaluatedResult, protocol?: Protocol): st
 }
 
 /** Sentences for every borderline or abnormal result, head to foot (R before L). */
-export function generateObservations(results: readonly EvaluatedResult[],protocol?: Protocol): string[] {
+export function generateObservations(
+  results: readonly EvaluatedResult[],
+  protocol?: Protocol,
+): string[] {
   return [...results]
     .sort(
       (a, b) =>
         measurementOrder(a.measurementId) - measurementOrder(b.measurementId) ||
         (a.side === 'L' ? 1 : 0) - (b.side === 'L' ? 1 : 0),
     )
-    .map(result=>observationFor(result,protocol))
+    .map((result) => observationFor(result, protocol))
     .filter((sentence): sentence is string => sentence !== null)
 }

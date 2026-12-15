@@ -38,6 +38,8 @@ export function CaptureStep() {
   const [showSummary, setShowSummary] = useState(false)
   const [excluding, setExcluding] = useState<ViewDefinition | null>(null)
   const [bulkFiles, setBulkFiles] = useState<File[] | null>(null)
+  const [batchProgress, setBatchProgress] = useState<string | null>(null)
+  const processing = !!batchProgress || Object.keys(stages).length > 0
   const bulkInput = useRef<HTMLInputElement>(null)
 
   // Start downloading the pose model while the clinician sets up the camera.
@@ -136,10 +138,7 @@ export function CaptureStep() {
               {pending.length === 1 ? 'view' : 'views'} without closing the camera.
             </p>
           </div>
-          <Button
-            disabled={Object.keys(stages).length > 0}
-            onClick={() => setLive({ queue: pending, index: 0 })}
-          >
+          <Button disabled={processing} onClick={() => setLive({ queue: pending, index: 0 })}>
             <ScanLine aria-hidden />
             Start Quick Live
           </Button>
@@ -188,9 +187,14 @@ export function CaptureStep() {
           Camera setup
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-          {(assessment.protocol === 'combined' ? POSTURES : [assessment.protocol]).map(posture => (
-            <li key={posture}><strong>{PROTOCOLS[posture].label}</strong> {SETUP_GUIDANCE[posture].join(' ')} {posture === 'standing' && HEEL_GUIDANCE}</li>
-          ))}
+          {(assessment.protocol === 'combined' ? POSTURES : [assessment.protocol]).map(
+            (posture) => (
+              <li key={posture}>
+                <strong>{PROTOCOLS[posture].label}</strong> {SETUP_GUIDANCE[posture].join(' ')}{' '}
+                {posture === 'standing' && HEEL_GUIDANCE}
+              </li>
+            ),
+          )}
         </ul>
       </details>
 
@@ -219,12 +223,16 @@ export function CaptureStep() {
             if (files.length > 0) setBulkFiles(files)
           }}
         />
-        <Button variant="outline" onClick={() => bulkInput.current?.click()}>
+        <Button variant="outline" disabled={processing} onClick={() => bulkInput.current?.click()}>
           <FileImage aria-hidden />
           Add several photos
         </Button>
         <p className="text-sm text-muted-foreground">
-          Or drop a photo on a view. JPEG, PNG or WebP.
+          {batchProgress ? (
+            <output>{batchProgress}</output>
+          ) : (
+            'Or drop a photo on a view. JPEG, PNG or WebP.'
+          )}
         </p>
       </div>
 
@@ -249,7 +257,7 @@ export function CaptureStep() {
       </div>
 
       <div className="mt-6 flex justify-end">
-        {captured > 0 ? (
+        {captured > 0 && !processing ? (
           <Link to={`/assessments/${assessment.id}/analyse`} className={buttonVariants()}>
             Continue to analyse
             <ArrowRight aria-hidden />
@@ -307,7 +315,14 @@ export function CaptureStep() {
           setBulkFiles(null)
           void (async () => {
             // One at a time: the model loads once and writes stay in order.
-            for (const { file, view } of photos) await addPhoto(view, file)
+            try {
+              for (const [index, { file, view }] of photos.entries()) {
+                setBatchProgress(`Processing photo ${index + 1} of ${photos.length}…`)
+                await addPhoto(view, file)
+              }
+            } finally {
+              setBatchProgress(null)
+            }
           })()
         }}
       />

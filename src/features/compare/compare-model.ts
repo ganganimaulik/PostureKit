@@ -46,7 +46,7 @@ export function compareRows(before: Assessment, after: Assessment): CompareRow[]
       {
         key: rowB.key,
         name: resultName(rowB),
-        view: getView(rowB.view,after.protocol).phrase,
+        view: getView(rowB.view, after.protocol).phrase,
         before: text(valueA),
         after: text(valueB),
         change:
