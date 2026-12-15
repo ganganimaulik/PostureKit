@@ -136,7 +136,19 @@ export class MediaPipePoseEstimator implements PoseEstimator {
     }
   }
 
-  async detectImage(src: PoseSource): Promise<RawPose[]> {
+  // A shutter tap can arrive while a live sample is switching delegates.
+  // Never replace or close a landmarker while another request is using it.
+  private pending = Promise.resolve()
+  detectImage(src: PoseSource): Promise<RawPose[]> {
+    const result = this.pending.then(() => this.detect(src))
+    this.pending = result.then(
+      () => {},
+      () => {},
+    )
+    return result
+  }
+
+  private async detect(src: PoseSource): Promise<RawPose[]> {
     await this.load()
     // Two attempts: a delegate that starts fine can still fail on first use (some GPUs).
     for (let attempt = 0; ; attempt++) {

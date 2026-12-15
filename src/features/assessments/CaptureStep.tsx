@@ -1,4 +1,4 @@
-import { ArrowRight, FileImage, Info, Lock } from 'lucide-react'
+import { ArrowRight, ScanLine, FileImage, Info, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -8,6 +8,8 @@ import { viewsFor, type ViewDefinition, type ViewId } from '@/core'
 import { userMessage, viewsRepo } from '@/data'
 import { CameraDialog } from '@/features/capture/CameraDialog'
 import { HEEL_GUIDANCE, SETUP_GUIDANCE } from '@/features/capture/guidance'
+import { blocksPreview, previewMeasurements } from '@/features/capture/live-results'
+import { viewInputs } from '@/features/review/results'
 import { processPhoto, STAGE_LABELS, type ProcessStage } from '@/features/capture/process-photo'
 import { PHOTO_TYPES, UnsupportedImageError } from '@/lib/image'
 import { cn } from '@/lib/utils'
@@ -28,6 +30,12 @@ export function CaptureStep() {
   const poseStatus = usePoseStatus()
   const [stages, setStages] = useState<Partial<Record<ViewId, ProcessStage>>>({})
   const [camera, setCamera] = useState<ViewDefinition | null>(null)
+  const [live, setLive] = useState<{
+    queue: ViewDefinition[]
+    index: number
+    error?: string
+  } | null>(null)
+  const [showSummary, setShowSummary] = useState(false)
   const [excluding, setExcluding] = useState<ViewDefinition | null>(null)
   const [bulkFiles, setBulkFiles] = useState<File[] | null>(null)
   const bulkInput = useRef<HTMLInputElement>(null)
@@ -60,10 +68,15 @@ export function CaptureStep() {
         )
       }
     } catch (error) {
-      toast.error(errorMessage(error))
+      return errorMessage(error)
     } finally {
       setStage(view)
     }
+  }
+
+  const addPhoto = async (view: ViewId, source: Blob | HTMLCanvasElement) => {
+    const error = await process(view, source)
+    if (error) toast.error(error)
   }
 
   const stageLabel = (stage: ProcessStage | undefined) =>
@@ -75,6 +88,35 @@ export function CaptureStep() {
 
   const captured = views.filter((v) => v.imageId && !v.excludedReason).length
   const finalized = assessment.status === 'finalized'
+  const pending = definitions.filter(
+    (d) => !d.optional && !byView.get(d.id)?.imageId && !byView.get(d.id)?.excludedReason,
+  )
+  const current = live?.queue[live.index]
+  const summary =
+    showSummary && !finalized
+      ? viewInputs(views).flatMap((input) => {
+          const saved = byView.get(input.view)
+          const definition = definitions.find((d) => d.id === input.view)
+          if (input.excluded || !definition || definition.optional) return []
+          const measurements = saved?.captureWarnings?.some(blocksPreview)
+            ? []
+            : previewMeasurements(input)
+          return [{ label: definition.label, measurements }]
+        })
+      : []
+
+  const captureLive = async (frame: HTMLCanvasElement) => {
+    if (!live || !current || stages[current.id]) return
+    const error = await process(current.id, frame)
+    setLive((session) => {
+      if (session !== live) return session
+      if (error) return { ...session, error }
+      return session.index + 1 < session.queue.length
+        ? { ...session, index: session.index + 1, error: undefined }
+        : null
+    })
+    if (!error) setShowSummary(true)
+  }
 
   return (
     <>
@@ -85,6 +127,61 @@ export function CaptureStep() {
           <AlertDescription>Reopen it to change its photos.</AlertDescription>
         </Alert>
       )}
+      {!finalized && pending.length > 0 && (
+        <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+          <div>
+            <h2 className="font-semibold">Quick Live Assessment</h2>
+            <p className="text-sm text-foreground/80">
+              See preliminary angles as the patient moves. Capture {pending.length} remaining{' '}
+              {pending.length === 1 ? 'view' : 'views'} without closing the camera.
+            </p>
+          </div>
+          <Button
+            disabled={Object.keys(stages).length > 0}
+            onClick={() => setLive({ queue: pending, index: 0 })}
+          >
+            <ScanLine aria-hidden />
+            Start Quick Live
+          </Button>
+        </section>
+      )}
+      {summary.length > 0 && (
+        <section className="mb-5 rounded-xl border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Preliminary measurements</h2>
+            <Link
+              className={buttonVariants({ variant: 'outline' })}
+              to={`/assessments/${assessment.id}/analyse`}
+            >
+              Verify landmarks <ArrowRight aria-hidden />
+            </Link>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            From saved photos. Check the landmarks before using these results.
+          </p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {summary.map((group) => (
+              <div key={group.label}>
+                <h3 className="text-sm font-medium">{group.label}</h3>
+                {group.measurements.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No reliable readings. Check the photo below or retake it.
+                  </p>
+                )}
+                <dl>
+                  {group.measurements.map((m) => (
+                    <div className="flex justify-between gap-2 border-t py-1 text-sm" key={m.key}>
+                      <dt>{m.label}</dt>
+                      <dd className="text-right tabular-nums">{m.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {!finalized && <h2 className="mb-2 font-semibold">Detailed Assessment</h2>}
       <details className="mb-4 rounded-lg border p-3 text-sm">
         <summary className="cursor-pointer font-medium">
           <Info className="mr-1 inline size-4 align-text-bottom" aria-hidden />
@@ -140,7 +237,7 @@ export function CaptureStep() {
             view={byView.get(definition.id)}
             busy={stageLabel(stages[definition.id])}
             onCamera={() => setCamera(definition)}
-            onFile={(file) => void process(definition.id, file)}
+            onFile={(file) => void addPhoto(definition.id, file)}
             onExclude={() => setExcluding(definition)}
             onInclude={() =>
               void viewsRepo
@@ -167,13 +264,27 @@ export function CaptureStep() {
       </div>
 
       <CameraDialog
-        view={camera}
+        view={finalized ? null : (current ?? camera)}
+        live={
+          live && current
+            ? {
+                step: live.index + 1,
+                total: live.queue.length,
+                busy: stageLabel(stages[current.id]),
+                error: live.error,
+              }
+            : undefined
+        }
         protocol={assessment.protocol}
-        onClose={() => setCamera(null)}
+        onClose={() => {
+          setCamera(null)
+          setLive(null)
+        }}
         onCapture={(frame) => {
+          if (live) return void captureLive(frame)
           const view = camera
           setCamera(null)
-          if (view) void process(view.id, frame)
+          if (view) void addPhoto(view.id, frame)
         }}
       />
       <ExcludeViewDialog
@@ -198,7 +309,7 @@ export function CaptureStep() {
           setBulkFiles(null)
           void (async () => {
             // One at a time: the model loads once and writes stay in order.
-            for (const { file, view } of photos) await process(view, file)
+            for (const { file, view } of photos) await addPhoto(view, file)
           })()
         }}
       />

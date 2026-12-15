@@ -143,19 +143,29 @@ export async function normalizePhoto(source: Blob | HTMLCanvasElement): Promise<
 }
 
 /**
- * The current video frame at the track's native resolution, turned clockwise by
+ * The current video frame at native resolution by default, turned clockwise by
  * `quarterTurns` × 90° (for USB cameras mounted sideways).
  */
-export function captureVideoFrame(video: HTMLVideoElement, quarterTurns = 0): HTMLCanvasElement {
+export function captureVideoFrame(
+  video: HTMLVideoElement,
+  quarterTurns = 0,
+  canvas = document.createElement('canvas'),
+  maxEdge = Infinity,
+): HTMLCanvasElement {
   const { videoWidth: w, videoHeight: h } = video
   if (!w || !h) throw new Error('The camera is not ready yet.')
   const turns = ((quarterTurns % 4) + 4) % 4
-  const canvas = document.createElement('canvas')
-  canvas.width = turns % 2 === 0 ? w : h
-  canvas.height = turns % 2 === 0 ? h : w
+  const scale = Math.min(1, maxEdge / Math.max(w, h))
+  const width = Math.round((turns % 2 === 0 ? w : h) * scale)
+  const height = Math.round((turns % 2 === 0 ? h : w) * scale)
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
   const context = context2d(canvas)
+  context.resetTransform()
   context.translate(canvas.width / 2, canvas.height / 2)
   context.rotate((turns * Math.PI) / 2)
-  context.drawImage(video, -w / 2, -h / 2, w, h)
+  const dw = turns % 2 === 0 ? width : height
+  const dh = turns % 2 === 0 ? height : width
+  context.drawImage(video, -dw / 2, -dh / 2, dw, dh)
   return canvas
 }

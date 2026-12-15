@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { newSittingAssessment } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
 import { makeJpeg, withExifOrientation } from './photos.ts'
 
@@ -131,4 +132,65 @@ test('takes a photo with the camera', async ({ page }) => {
   await camera.getByRole('button', { name: 'Take photo' }).click()
   await expect(camera).toHaveCount(0)
   await expect(card(page, 'lateral_right').getByText('Photo added')).toBeVisible()
+})
+
+test('Quick Live keeps one camera open, resumes missing views and saves to detailed analysis', async ({
+  page,
+}) => {
+  await startAssessment(page)
+  const start = page.getByRole('button', { name: 'Start Quick Live' })
+  await start.click()
+  const dialog = page.getByRole('dialog')
+  const readings = dialog.getByRole('region', { name: 'Live measurements' })
+  await expect(readings).toContainText('Shoulder level')
+  await expect(readings).toContainText('°')
+  const video = dialog.getByLabel('Camera preview')
+  const track = await video.evaluate(
+    (v) => ((v as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0].id,
+  )
+  const next = dialog.getByRole('button', { name: 'Capture & next' })
+  await next.click()
+  await expect(dialog).toContainText('2 of 4')
+  await expect(readings).toContainText('Shoulder level')
+  expect(
+    await video.evaluate(
+      (v) => ((v as HTMLVideoElement).srcObject as MediaStream).getVideoTracks()[0].id,
+    ),
+  ).toBe(track)
+  await dialog.getByRole('button', { name: 'Close camera' }).click()
+  await expect(page.getByRole('heading', { name: 'Preliminary measurements' })).toBeVisible()
+  await start.click()
+  await expect(dialog).toContainText('1 of 3')
+  await expect(dialog).toContainText('Back photo')
+  await next.click()
+  await expect(dialog).toContainText('Right side photo')
+  await next.click()
+  await expect(dialog).toContainText('Left side photo')
+  await dialog.getByRole('button', { name: 'Capture & finish' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(start).toHaveCount(0)
+  await expect(card(page, 'posterior_feet')).toContainText('No photo yet')
+  await page.getByRole('link', { name: 'Verify landmarks' }).click()
+  await expect(page.getByRole('tablist', { name: 'Views' }).getByRole('tab')).toHaveCount(4)
+})
+
+test('Quick Live captures both sitting sides and keeps the optional detailed workflow available', async ({
+  page,
+}) => {
+  await finishSetup(page)
+  await addPatient(page, 'Test Patient')
+  await newSittingAssessment(page)
+  await page.getByRole('button', { name: 'Start Quick Live' }).click()
+  const dialog = page.getByRole('dialog')
+  const readings = dialog.getByRole('region', { name: 'Live measurements' })
+  await expect(readings).toContainText('°')
+  await dialog.getByRole('button', { name: 'Rotate 90°' }).click()
+  await expect(readings).toContainText('°')
+  await dialog.getByRole('button', { name: 'Capture & next' }).click()
+  await expect(dialog).toContainText('Left side photo')
+  await expect(readings).toContainText('°')
+  await dialog.getByRole('button', { name: 'Capture & finish' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Preliminary measurements' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Retake' })).toHaveCount(2)
 })

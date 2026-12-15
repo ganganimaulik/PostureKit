@@ -8,14 +8,17 @@ import { userMessage } from '@/data'
 import { captureVideoFrame } from '@/lib/image'
 import { cn } from '@/lib/utils'
 import { prefersPortrait } from './guidance'
+import { LivePanel, LiveSkeleton } from './LivePreview'
 import { Silhouette } from './Silhouette'
 import { isTilted, TILT_LIMITS } from './tilt'
 import { CAMERA_ERRORS, useCamera } from './use-camera'
+import { useLivePreview } from './use-live-preview'
 import { useTilt } from './use-tilt'
 
 interface CameraDialogProps {
   view: ViewDefinition | null
   protocol: Protocol
+  live?: { step: number; total: number; busy: string | null; error?: string }
   onClose: () => void
   onCapture: (frame: HTMLCanvasElement) => void
 }
@@ -25,7 +28,7 @@ interface CameraDialogProps {
  * rotation for USB cameras mounted sideways, optional 3-second timer and, on touch devices with
  * a rear camera, a level indicator. The frame is captured at the track's native resolution.
  */
-export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialogProps) {
+export function CameraDialog({ view, protocol, live, onClose, onCapture }: CameraDialogProps) {
   const open = view !== null
   const [deviceId, setDeviceId] = useState<string>()
   const { stream, error, devices } = useCamera(open, deviceId)
@@ -33,7 +36,14 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
   // The stream whose first frame has arrived: only then does a capture have pixels.
   const [readyStream, setReadyStream] = useState<MediaStream | null>(null)
   const ready = stream !== null && readyStream === stream
+  const [aspect, setAspect] = useState(1)
   const [turns, setTurns] = useState(0)
+  const preview = useLivePreview(
+    video,
+    ready && !live?.busy ? stream : null,
+    live ? view?.id : undefined,
+    turns,
+  )
   const [timer, setTimer] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
   const rearCamera = stream?.getVideoTracks()[0]?.getSettings().facingMode === 'environment'
@@ -54,7 +64,7 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
   )
 
   const capture = () => {
-    if (!video.current) return
+    if (!video.current || !ready || live?.busy) return
     try {
       onCapture(captureVideoFrame(video.current, turns))
     } catch (error) {
@@ -86,6 +96,7 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
   const tilted = level ? isTilted(level) : false
   const sideways = turns % 2 === 1
 
+  const frameAspect = sideways ? 1 / aspect : aspect
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent
@@ -94,7 +105,14 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
       >
         <div className="flex items-start justify-between gap-3 p-3">
           <div>
-            <DialogTitle className="text-base text-white">{view?.label} photo</DialogTitle>
+            <DialogTitle className="text-base text-white">
+              {live && (
+                <span className="mr-2 text-teal-300">
+                  Quick Live · {live.step} of {live.total}
+                </span>
+              )}
+              {view?.label} photo
+            </DialogTitle>
             <DialogDescription className="text-white/75">
               {view?.instruction}
               {view && prefersPortrait(view.kind, protocol) && ' Portrait framing works best.'}
@@ -119,6 +137,10 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
           ) : (
             <video
               ref={attachVideo}
+              onResize={({ currentTarget: node }) => {
+                if (node.videoHeight && node.videoWidth)
+                  setAspect(node.videoWidth / node.videoHeight)
+              }}
               onLoadedData={() => setReadyStream(stream)}
               autoPlay
               playsInline
@@ -132,12 +154,21 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
               }}
             />
           )}
-          {view && !error && (
-            <Silhouette
-              kind={view.kind}
-              protocol={protocol}
-              facing={view.defaultAnteriorSign ?? 1}
-            />
+          {live && preview.reading?.points && <LiveSkeleton reading={preview.reading} />}
+          {view && !error && (!live || !preview.reading?.points) && (
+            <div
+              className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+              style={{
+                width: `min(100%, ${100 * frameAspect}cqh)`,
+                height: `min(100%, ${100 / frameAspect}cqw)`,
+              }}
+            >
+              <Silhouette
+                kind={view.kind}
+                protocol={protocol}
+                facing={view.defaultAnteriorSign ?? 1}
+              />
+            </div>
           )}
           {countdown !== null && (
             <output className="absolute inset-0 grid place-items-center text-8xl font-semibold drop-shadow-lg">
@@ -158,13 +189,22 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
           )}
         </div>
 
+        {live && !error && (
+          <LivePanel reading={preview.reading} message={live.busy ?? preview.message} />
+        )}
+        {live?.error && (
+          <p role="alert" className="px-3 text-sm text-amber-300">
+            {live.error}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2 p-3">
           {devices.length > 1 && (
             <select
               aria-label="Camera"
+              disabled={countdown !== null || !!live?.busy}
+              className="h-9 max-w-full rounded-lg border border-white/30 bg-black px-2 text-sm"
               value={deviceId ?? ''}
               onChange={(event) => setDeviceId(event.target.value || undefined)}
-              className="h-9 rounded-lg border border-white/30 bg-black px-2 text-sm"
             >
               <option value="">Rear camera</option>
               {devices.map((device, index) => (
@@ -176,6 +216,7 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
           )}
           <Button
             variant="outline"
+            disabled={countdown !== null || !!live?.busy}
             onClick={() => setTurns((t) => (t + 1) % 4)}
             className="border-white/30 bg-transparent text-white hover:bg-white/15 hover:text-white"
           >
@@ -205,11 +246,17 @@ export function CameraDialog({ view, protocol, onClose, onCapture }: CameraDialo
           <Button
             size="lg"
             onClick={() => (timer ? setCountdown(3) : capture())}
-            disabled={!ready || countdown !== null}
+            disabled={!ready || countdown !== null || !!live?.busy}
             className="h-12 rounded-full bg-white px-6 text-black hover:bg-white/90"
           >
             <Camera aria-hidden />
-            Take photo
+            {live
+              ? live.busy
+                ? 'Processing…'
+                : live.step === live.total
+                  ? 'Capture & finish'
+                  : 'Capture & next'
+              : 'Take photo'}
           </Button>
         </div>
       </DialogContent>

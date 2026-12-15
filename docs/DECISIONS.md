@@ -545,3 +545,16 @@ Short dated entries: what was decided, and why. Newest last.
   standing flow, offline, the editor tools); only the desktop/tablet sidebar tests stay
   `@wide`. Phone-only quirk in the specs: measure the photo on each tap, since the page can
   scroll when a menu closes.
+
+## 2026-12-15 · Quick Live Assessment
+
+- Quick Live and Detailed Assessment share a draft. Quick Live steps through missing, included,
+  required views in protocol order. A shutter tap or timer saves one still. The camera stays open
+  between views. Use the detailed cards for retakes and optional heel photos.
+- Live samples reuse the heavy MediaPipe image estimator and one canvas capped at 960 px on
+  the long edge. Sampling is capped at eight updates per second, with one sample in flight.
+  The shutter still uses the original camera resolution and the existing photo pipeline.
+  Preview frames are transient. A saved photo can differ from the preceding live sample.
+- Preliminary readings use the existing measurement definitions with visible, in-frame AI points.
+  Hide readings for missing or multiple people and conflicting side views. The standard editor,
+  confirmation requirements, and final reports are unchanged.
