@@ -1,3 +1,4 @@
+import { PROTOCOL_IDS } from '@/core'
 import { z } from 'zod'
 import type { NewAssessment } from '@/data'
 import { todayIsoDate } from '@/lib/format'
@@ -23,7 +24,7 @@ const optionalText = (max: number) =>
 /** Wizard step 1 (docs/SPEC.md §5.5): patient, protocol, date, clinician, complaint. */
 export const setupSchema = z.object({
   patientId: z.string().min(1, 'Choose a patient.'),
-  protocol: z.enum(['standing', 'sitting']),
+  protocol: z.enum(PROTOCOL_IDS),
   assessedAt: z.string().refine(isAssessmentDate, 'Enter a date that is not in the future.'),
   clinicianName: optionalText(100),
   complaint: optionalText(1000),

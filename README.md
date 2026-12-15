@@ -1,13 +1,13 @@
 # PostureKit
 
-Photo-based standing and sitting posture assessment for clinics, in the browser. On-device pose
+Photo-based standing, sitting and squat posture assessment for clinics, in the browser. On-device pose
 detection places the landmarks, the clinician checks and corrects them, and PostureKit calculates
 angles and plumb-line deviations against reference values and produces a PDF report. There is no
 backend: all data stays in the browser (IndexedDB) on one device, and backups are zip files.
 
-- Standing (front, back, both sides, optional heel close-up) and sitting (both sides) protocols
+- Standing (front, back, both sides, optional heel close-up), sitting (both sides) and squat (front and both sides) protocols
 - Capture with the camera or upload, with a level guide and photo checks
-- Quick Live Assessment with on-device angles and a continuous camera for standing or sitting
+- Quick Live Assessment with on-device angles and a continuous camera for all three protocols
 - Landmark editor with live measurements, undo, loupe and keyboard control
 - Review, finalize, trends per patient, and comparison of two assessments
 - PDF reports with annotated photos, shared straight from the device

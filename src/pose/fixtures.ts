@@ -80,6 +80,19 @@ const SITTING: Readonly<Record<PairedKeypoint | 'nose' | 'mouth' | 'hand', XY>> 
   footIndex: [0.67, 0.88],
 }
 
+const SQUAT: typeof SIDE = {
+  ...SIDE,
+  shoulder: [0.52, 0.28],
+  elbow: [0.68, 0.28],
+  wrist: [0.82, 0.28],
+  hand: [0.85, 0.28],
+  hip: [0.32, 0.6],
+  knee: [0.66, 0.56],
+  ankle: [0.53, 0.88],
+  heel: [0.49, 0.9],
+  footIndex: [0.65, 0.915],
+}
+
 type Keypoint3 = readonly [number, number, number]
 
 function front(): Keypoint3[] {
@@ -127,6 +140,13 @@ export const FAKE_POSES: Readonly<Partial<Record<ViewId, readonly Keypoint3[]>>>
   lateral_right: side(SIDE),
   // Facing image-left with the left side near: mirror, then relabel the sides.
   lateral_left: swapSides(mirror(side(SIDE))),
+  squat_front: front().map(([x, y, v], i) => {
+    if (i === 25 || i === 26) return [i === 25 ? 0.69 : 0.31, 0.58, v]
+    if (i === 27 || i === 28) return [i === 27 ? 0.71 : 0.29, 0.88, v]
+    return [x, y, v]
+  }),
+  squat_right: side(SQUAT),
+  squat_left: swapSides(mirror(side(SQUAT))),
   sit_right: side(SITTING),
   sit_left: swapSides(mirror(side(SITTING))),
 }

@@ -3,10 +3,10 @@ import { PROTOCOLS, type Protocol, type ViewId } from '@/core'
 /** Words in a file name that suggest a view, tried after the exact view ids. */
 const SYNONYMS: readonly [RegExp, Partial<Record<Protocol, ViewId>>][] = [
   [/(heel|feet|foot)/, { standing: 'posterior_feet' }],
-  [/(front|anterior)/, { standing: 'anterior' }],
+  [/(front|anterior)/, { standing: 'anterior', squat: 'squat_front' }],
   [/(back|rear|posterior)/, { standing: 'posterior' }],
-  [/right/, { standing: 'lateral_right', sitting: 'sit_right' }],
-  [/left/, { standing: 'lateral_left', sitting: 'sit_left' }],
+  [/right/, { standing: 'lateral_right', sitting: 'sit_right', squat: 'squat_right' }],
+  [/left/, { standing: 'lateral_left', sitting: 'sit_left', squat: 'squat_left' }],
 ]
 
 /**

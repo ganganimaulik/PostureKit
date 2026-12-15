@@ -10,7 +10,7 @@
 
 import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped, type Zippable } from 'fflate'
 import { z } from 'zod'
-import { PROTOCOLS } from '@/core'
+import { PROTOCOLS, PROTOCOL_IDS } from '@/core'
 import { allTables, db, SCHEMA_VERSION } from './db'
 import { BackupError, guardStorage } from './errors'
 import { notifyDataReset } from './maintenance'
@@ -199,7 +199,7 @@ interface DataJson {
   reports: (Omit<Report, 'pdf'> & { pdf: FileRef })[]
 }
 
-const VIEW_IDS = [...PROTOCOLS.standing.views, ...PROTOCOLS.sitting.views] as [string, ...string[]]
+const VIEW_IDS = PROTOCOL_IDS.flatMap((id) => PROTOCOLS[id].views) as [string, ...string[]]
 const id = z.string().min(1)
 const timestamp = z.string().min(1)
 const fileRef = z.object({ file: z.string().min(1), type: z.string() })
@@ -235,7 +235,7 @@ const dataSchema = z.object({
     z.looseObject({
       id,
       patientId: id,
-      protocol: z.enum(['standing', 'sitting']),
+      protocol: z.enum(PROTOCOL_IDS),
       status: z.enum(['draft', 'finalized']),
       assessedAt: timestamp,
       createdAt: timestamp,

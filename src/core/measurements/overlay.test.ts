@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { rollFromVerticalReference } from '../geometry/frame'
 import { PROTOCOLS, templatePosition, VIEWS } from '../protocols'
 import { landmark, viewInput } from '../test-helpers'
-import type { Landmark, Point, Side, ViewId } from '../types'
+import { PROTOCOL_IDS, type Landmark, type Point, type Side, type ViewId } from '../types'
 import { computeMeasurement, computeResults, type ViewInput } from './engine'
 import { formatMagnitude } from './format'
 import { measurementShapes, type MeasurementShapes } from './overlay'
@@ -174,7 +174,7 @@ function templateView(view: ViewId, rollCorrectionDeg: number): ViewInput {
 describe('measurement drawings for every measurement', () => {
   for (const roll of [0, 3]) {
     it(`draw finite shapes whose arc matches the value (roll ${roll}°)`, () => {
-      for (const protocol of ['standing', 'sitting'] as const) {
+      for (const protocol of PROTOCOL_IDS) {
         const views = PROTOCOLS[protocol].views.map((view) => templateView(view, roll))
         const byView = new Map(views.map((v) => [v.view, v]))
         const results = computeResults(protocol, views)

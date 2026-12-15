@@ -234,6 +234,8 @@ const SITTING_LANDMARKS: LandmarkDefinition[] = [
   { id: 'SCR_MID', label: 'Screen centre', required: false, init: MANUAL, hint: HINT.screenMid },
 ]
 
+const SQUAT_SIDE = LATERAL_LANDMARKS.filter(({ id }) => ['HH', 'GT', 'LFE', 'LM'].includes(id))
+
 export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
   anterior: {
     id: 'anterior',
@@ -299,6 +301,51 @@ export const VIEWS: Readonly<Record<ViewId, ViewDefinition>> = {
     optional: true,
     landmarks: FEET_LANDMARKS,
   },
+  squat_front: {
+    id: 'squat_front',
+    protocol: 'squat',
+    kind: 'front',
+    label: 'Front',
+    phrase: 'front view',
+    instruction: 'Face the camera. Capture the squat with both knees and ankles visible.',
+    optional: false,
+    heightScale: false,
+    plumb: ['ANK_R', 'ANK_L'],
+    landmarks: [
+      ...pair('PAT', 'patella centre', ai('knee'), HINT.patella),
+      ...pair('ANK', 'ankle midpoint', ai('ankle'), HINT.ankle),
+    ],
+  },
+  squat_right: {
+    id: 'squat_right',
+    protocol: 'squat',
+    kind: 'side',
+    label: 'Right side',
+    phrase: 'right side view',
+    instruction:
+      'Right side toward the camera. Capture the same squat depth with the hip and knee visible.',
+    optional: false,
+    nearSide: 'R',
+    defaultAnteriorSign: 1,
+    heightScale: false,
+    plumb: ['LM'],
+    landmarks: SQUAT_SIDE,
+  },
+  squat_left: {
+    id: 'squat_left',
+    protocol: 'squat',
+    kind: 'side',
+    label: 'Left side',
+    phrase: 'left side view',
+    instruction:
+      'Left side toward the camera. Capture the same squat depth with the hip and knee visible.',
+    optional: false,
+    nearSide: 'L',
+    defaultAnteriorSign: -1,
+    heightScale: false,
+    plumb: ['LM'],
+    landmarks: SQUAT_SIDE,
+  },
   sit_right: {
     id: 'sit_right',
     heightScale: false,
@@ -340,6 +387,7 @@ export const PROTOCOLS: Readonly<Record<Protocol, ProtocolDefinition>> = {
     label: 'Standing',
     views: ['anterior', 'posterior', 'lateral_right', 'lateral_left', 'posterior_feet'],
   },
+  squat: { id: 'squat', label: 'Squat', views: ['squat_front', 'squat_right', 'squat_left'] },
   sitting: { id: 'sitting', label: 'Sitting', views: ['sit_right', 'sit_left'] },
 }
 

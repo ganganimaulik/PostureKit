@@ -9,7 +9,7 @@ import { rotateCCW } from '../geometry/vector'
 import { templatePosition } from '../protocols/templates'
 import { PROTOCOLS, VIEWS } from '../protocols/views'
 import { landmark, seededRandom } from '../test-helpers'
-import type { Point, Protocol } from '../types'
+import { PROTOCOL_IDS, type Point, type Protocol } from '../types'
 import { computeResults, type ViewInput } from './engine'
 import type { MeasurementResult } from './types'
 
@@ -98,8 +98,6 @@ function expectSameValues(
   expect(compared).toBeGreaterThan(0)
 }
 
-const PROTOCOL_IDS: Protocol[] = ['standing', 'sitting']
-
 describe('rotation invariance', () => {
   it.each(PROTOCOL_IDS)(
     'rotating all points and the vertical reference leaves every %s measurement unchanged',
@@ -143,6 +141,10 @@ describe('mirror invariance', () => {
     'trunk_thigh_l',
     'knee_angle_r',
     'knee_angle_l',
+    'squat_hip_r',
+    'squat_hip_l',
+    'squat_knee_r',
+    'squat_knee_l',
     'elbow_angle_r',
     'elbow_angle_l',
     'thigh_angle_r',
@@ -188,7 +190,6 @@ describe('mirror invariance', () => {
   it.each(PROTOCOL_IDS)(
     'mirroring with the facing direction flipped leaves every side-view measurement unchanged (%s)',
     (protocol) => {
-      const sideViews = new Set(['lateral_right', 'lateral_left', 'sit_right', 'sit_left'])
       for (let seed = 1; seed <= RUNS; seed++) {
         const scene = randomScene(protocol, seed)
         const flipped = transformScene(scene, mirror, (view) => ({
@@ -196,7 +197,9 @@ describe('mirror invariance', () => {
           anteriorSign: view.calibration.anteriorSign === 1 ? -1 : 1,
         }))
         const before = computeResults(protocol, scene.views)
-        const sideKeys = new Set(before.filter((r) => sideViews.has(r.view)).map((r) => r.key))
+        const sideKeys = new Set(
+          before.filter((r) => VIEWS[r.view].kind === 'side').map((r) => r.key),
+        )
         expectSameValues(before, computeResults(protocol, flipped), (key) => sideKeys.has(key))
       }
     },

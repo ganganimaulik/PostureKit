@@ -6,6 +6,19 @@ import { FEET_TEMPLATE, FIGURE, FIGURE_TEMPLATES, SITTING_TEMPLATE } from './con
 
 type Offsets = Readonly<Record<string, readonly [number, number]>>
 
+const SQUAT_FRONT: Offsets = {
+  PAT_R: [0.31, 0.58],
+  PAT_L: [0.69, 0.58],
+  ANK_R: [0.29, 0.88],
+  ANK_L: [0.71, 0.88],
+}
+const SQUAT_SIDE: Offsets = {
+  HH: [0.52, 0.28],
+  GT: [0.32, 0.6],
+  LFE: [0.66, 0.56],
+  LM: [0.53, 0.88],
+}
+
 function lookup(table: Offsets, id: string): readonly [number, number] | undefined {
   return Object.hasOwn(table, id) ? table[id] : undefined
 }
@@ -47,11 +60,20 @@ export function templatePosition(
       if (!side || height === undefined) return null
       return { x: FEET_TEMPLATE.legX[side] * size.width, y: height * size.height }
     }
+    case 'squat_front':
+    case 'squat_right':
+    case 'squat_left':
     case 'sit_right':
     case 'sit_left': {
-      const offset = lookup(SITTING_TEMPLATE, landmarkId)
+      const table =
+        view === 'squat_front'
+          ? SQUAT_FRONT
+          : view === 'squat_right' || view === 'squat_left'
+            ? SQUAT_SIDE
+            : SITTING_TEMPLATE
+      const offset = lookup(table, landmarkId)
       if (!offset) return null
-      const fx = anteriorSign === 1 ? offset[0] : 1 - offset[0]
+      const fx = view === 'squat_front' || anteriorSign === 1 ? offset[0] : 1 - offset[0]
       return { x: fx * size.width, y: offset[1] * size.height }
     }
   }

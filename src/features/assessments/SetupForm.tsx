@@ -28,6 +28,7 @@ const PROTOCOL_OPTIONS = [
     label: 'Standing',
     description: `${PROTOCOLS.standing.views.length - 1} photos (front, back, both sides) plus an optional heel close-up.`,
   },
+  { value: 'squat', label: 'Squat', description: 'Front and both sides at the same squat depth.' },
   { value: 'sitting', label: 'Sitting', description: 'Both sides at the workstation.' },
 ] as const
 
@@ -104,7 +105,7 @@ export function SetupForm({
                   value={field.value}
                   onValueChange={(next) => field.onChange(next)}
                   disabled={protocolLocked}
-                  className="grid gap-3 sm:grid-cols-2"
+                  className="grid gap-3 sm:grid-cols-3"
                 >
                   {PROTOCOL_OPTIONS.map((option) => (
                     <Field

@@ -12,7 +12,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
-import { formatValue, getView, measurementById } from '@/core'
+import { PROTOCOLS, formatValue, getView, measurementById } from '@/core'
 import { patientsRepo, usePatient, usePatientAssessments, userMessage, type Patient } from '@/data'
 import { SIDE_WORD } from '@/features/review/result-text'
 import { ageInYears, formatDate, sexLabel } from '@/lib/format'
@@ -97,8 +97,7 @@ function Assessments({ patientId }: { patientId: string }) {
                   className="flex items-center justify-between gap-2 py-2 text-sm hover:underline"
                 >
                   <span>
-                    {formatDate(assessment.assessedAt)} ·{' '}
-                    {assessment.protocol === 'standing' ? 'Standing' : 'Sitting'}
+                    {formatDate(assessment.assessedAt)} · {PROTOCOLS[assessment.protocol].label}
                   </span>
                   <Badge variant={assessment.status === 'finalized' ? 'default' : 'secondary'}>
                     {assessment.status === 'finalized' ? 'Finalized' : 'Draft'}

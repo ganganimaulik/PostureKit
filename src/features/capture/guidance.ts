@@ -7,6 +7,10 @@ export const SETUP_GUIDANCE: Readonly<Record<Protocol, readonly string[]>> = {
     'Use portrait framing (turn the tablet, phone or camera): it roughly doubles the detail on the body.',
     'Plain background or a posture grid, fitted clothing. Markers are optional.',
   ],
+  squat: [
+    'Keep the camera level and the whole body in frame.',
+    'Capture each view at the same point in the squat. Keep the arms clear of the hips and knees.',
+  ],
   sitting: ['Camera side-on at desk height.', 'Fit the whole body and the screen in the frame.'],
 }
 

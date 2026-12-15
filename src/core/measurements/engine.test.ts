@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getLandmarkDefinition, getView, PROTOCOLS, VIEWS } from '../protocols/views'
 import { viewInput } from '../test-helpers'
-import type { Protocol } from '../types'
+import { PROTOCOL_IDS } from '../types'
 import { sided, toCm } from './definitions/shared'
 import { computeMeasurement, computeResults } from './engine'
 import {
@@ -15,8 +15,6 @@ import {
   resultKeys,
   viewMeasurements,
 } from './registry'
-
-const PROTOCOL_IDS: Protocol[] = ['standing', 'sitting']
 
 describe('registry', () => {
   it('has unique ids and the expected result keys per protocol', () => {
@@ -270,5 +268,27 @@ describe('computeResults', () => {
     expect(results.find((r) => r.key === 'cva_r')?.reason).toBe('missing-view')
     expect(results.find((r) => r.key === 'q_angle_r')?.reason).toBe('missing-landmarks')
     expect(new Set(results.map((r) => r.view))).toEqual(new Set(PROTOCOLS.standing.views))
+  })
+})
+
+it('measures squat angles and reports inward shin tilt consistently on both legs', () => {
+  const results = computeResults('squat', [
+    viewInput('squat_front', {
+      PAT_R: [400, 900],
+      ANK_R: [300, 1000],
+      PAT_L: [600, 900],
+      ANK_L: [700, 1000],
+    }),
+    viewInput('squat_right', { HH: [500, 600], GT: [300, 800], LFE: [700, 800], LM: [700, 1200] }),
+  ])
+  const values = Object.fromEntries(results.map((r) => [r.key, r.value]))
+  expect(values).toMatchObject({
+    squat_shin_front_r: 45,
+    squat_shin_front_l: 45,
+    squat_trunk_r: 45,
+    squat_hip_r: 45,
+    squat_knee_r: 90,
+    squat_shin_side_r: 0,
+    squat_knee_l: null,
   })
 })

@@ -29,3 +29,16 @@ it('suppresses readings for missing or ambiguous poses and hidden landmarks', as
   for (const pose of poses) for (const point of pose.keypoints) point.visibility = 0
   expect(read(poses)).toEqual([])
 })
+
+it('updates squat knee angle with movement and drops readings that need a hidden knee', async () => {
+  const poses = await model.detectImage(frame, { view: 'squat_right' })
+  const read = () => liveResults('squat_right', poses, frame).measurements
+  const knee = () => read().find((m) => m.key === 'squat_knee_r')?.value
+  const before = knee()
+  expect(before).toContain('°')
+  const point = poses[0]!.keypoints[26]!
+  point.y += 60
+  expect(knee()).not.toEqual(before)
+  point.visibility = 0
+  expect(read().map((m) => m.key)).toEqual(['squat_trunk_r'])
+})

@@ -1,4 +1,5 @@
 import type { Protocol, Side, ViewId } from '../types'
+import { SQUAT_MEASUREMENTS } from './definitions/squat'
 import { SITTING_MEASUREMENTS } from './definitions/sitting'
 import { STANDING_MEASUREMENTS } from './definitions/standing'
 import type { MeasurementDefinition, RegionId } from './types'
@@ -7,6 +8,7 @@ import type { MeasurementDefinition, RegionId } from './types'
 export const MEASUREMENTS: readonly MeasurementDefinition[] = [
   ...STANDING_MEASUREMENTS,
   ...SITTING_MEASUREMENTS,
+  ...SQUAT_MEASUREMENTS,
 ]
 
 /** Body regions head to foot, for grouping the review step and reports. */

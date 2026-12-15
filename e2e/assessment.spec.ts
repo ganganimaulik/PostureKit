@@ -249,3 +249,30 @@ test('detailed capture cancels a running timer on camera loss', async ({ page })
   await expect(dialog).toHaveCount(0)
   await expect(card(page, 'anterior')).toContainText('Photo added')
 })
+
+test('Quick Live measures a squat from the front and both sides and opens detailed analysis', async ({
+  page,
+}) => {
+  await finishSetup(page)
+  await addPatient(page, 'Test Patient')
+  await page.getByRole('link', { name: 'New assessment' }).click()
+  await page.getByRole('radio', { name: 'Squat' }).click()
+  await page.getByRole('button', { name: 'Continue to capture' }).click()
+  await page.getByRole('button', { name: 'Start Quick Live' }).click()
+  const dialog = page.getByRole('dialog')
+  const readings = dialog.getByRole('region', { name: 'Live measurements' })
+  for (const label of ['Shin tilt (R)', 'Shin tilt (L)'])
+    await expect(readings).toContainText(label)
+  for (const side of ['R', 'L']) {
+    await dialog.getByRole('button', { name: 'Capture & next' }).click()
+    for (const label of ['Trunk lean', 'Hip angle', 'Knee angle', 'Shin lean'])
+      await expect(readings).toContainText(label + ' (' + side + ')')
+  }
+  await dialog.getByRole('button', { name: 'Capture & finish' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Preliminary measurements' })).toBeVisible()
+  await page.getByRole('link', { name: 'Verify landmarks' }).click()
+  await expect(page.getByRole('tablist', { name: 'Views' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('tablist', { name: 'Views' }).getByRole('tab')).toHaveCount(3)
+})
