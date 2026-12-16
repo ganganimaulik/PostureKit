@@ -5,6 +5,15 @@ import type { RawPose, ViewId } from '@/core'
 import { viewsRepo } from '@/data'
 import { normalizePhoto } from '@/lib/image'
 import { checkCapture, loadPoseEstimator, postprocessPose, type CaptureWarning } from '@/pose'
+import { detectView } from './detect-view'
+
+export class UnconfirmedViewError extends Error {
+  constructor() {
+    super(
+      'Could not confirm the position in this photo. Hold still and retry or select a position manually.',
+    )
+  }
+}
 
 export type ProcessStage = 'preparing' | 'loading-model' | 'detecting' | 'saving'
 
@@ -32,14 +41,14 @@ export async function processPhoto(options: {
   assessmentId: string
   view: ViewId
   source: Blob | HTMLCanvasElement
+  verifyAutoView?: boolean
   onStage?: (stage: ProcessStage) => void
 }): Promise<ProcessResult> {
   const { assessmentId, view, source, onStage } = options
   onStage?.('preparing')
   const photo = await normalizePhoto(source)
 
-  // Without the model (e.g. offline on first use) the photo is still saved, with template
-  // landmarks for the clinician to place.
+  // Manually assigned photos can fall back to template landmarks if inference fails.
   let poses: RawPose[] = []
   let poseModel = 'none'
   let detectStart = 0
@@ -65,6 +74,10 @@ export async function processPhoto(options: {
       duration: detectMs,
       detail: { backend },
     })
+  }
+  // The preview may describe an earlier frame. Verify the saved frame before view-specific correction.
+  if (options.verifyAutoView && (aiFailed || detectView(poses, photo) !== view)) {
+    throw new UnconfirmedViewError()
   }
   const result = postprocessPose(view, poses, photo)
   const warnings = aiFailed ? [NO_AI_WARNING] : checkCapture(view, result, photo)

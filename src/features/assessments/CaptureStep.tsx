@@ -10,7 +10,12 @@ import { CameraDialog } from '@/features/capture/CameraDialog'
 import { HEEL_GUIDANCE, SETUP_GUIDANCE } from '@/features/capture/guidance'
 import { blocksPreview, previewMeasurements } from '@/features/capture/live-results'
 import { viewInputs } from '@/features/review/results'
-import { processPhoto, STAGE_LABELS, type ProcessStage } from '@/features/capture/process-photo'
+import {
+  processPhoto,
+  STAGE_LABELS,
+  UnconfirmedViewError,
+  type ProcessStage,
+} from '@/features/capture/process-photo'
 import { PHOTO_TYPES, UnsupportedImageError } from '@/lib/image'
 import { cn } from '@/lib/utils'
 import { describePoseStatus, loadPoseEstimator, usePoseStatus } from '@/pose'
@@ -19,7 +24,9 @@ import { BulkUploadDialog } from './BulkUploadDialog'
 import { ViewCaptureCard } from './ViewCaptureCard'
 
 const errorMessage = (error: unknown) =>
-  error instanceof UnsupportedImageError ? error.message : userMessage(error)
+  error instanceof UnsupportedImageError || error instanceof UnconfirmedViewError
+    ? error.message
+    : userMessage(error)
 
 /** /assessments/:id/capture (docs/SPEC.md §5.5 step 2, §6). */
 export function CaptureStep() {
@@ -54,13 +61,18 @@ export function CaptureStep() {
       return next
     })
 
-  const process = async (view: ViewId, source: Blob | HTMLCanvasElement) => {
+  const process = async (
+    view: ViewId,
+    source: Blob | HTMLCanvasElement,
+    verifyAutoView = false,
+  ) => {
     setStage(view, 'preparing')
     try {
       const result = await processPhoto({
         assessmentId: assessment.id,
         view,
         source,
+        verifyAutoView,
         onStage: (stage) => setStage(view, stage),
       })
       if (import.meta.env.DEV) {
@@ -94,6 +106,7 @@ export function CaptureStep() {
   )
   const saving = live?.queue.find((d) => stages[d.id])
   const current = saving ?? live?.queue.find((d) => d.id === live.manual) ?? live?.queue[0]
+  const manual = current?.kind === 'feet' ? current.id : live?.manual
   const summary =
     showSummary && !finalized
       ? viewInputs(views).flatMap((input) => {
@@ -111,7 +124,7 @@ export function CaptureStep() {
 
   const captureLive = async (frame: HTMLCanvasElement, id: ViewId) => {
     if (!live || processing || !pending.some((d) => d.id === id)) return
-    const error = await process(id, frame)
+    const error = await process(id, frame, !manual)
     setLive((session) => {
       if (session !== live) return session
       if (error) return { ...session, error }
@@ -290,7 +303,7 @@ export function CaptureStep() {
                 step: live.total - live.queue.length + 1,
                 total: live.total,
                 queue: live.queue,
-                manual: current.kind === 'feet' ? current.id : live.manual,
+                manual,
                 select: (manual) => setLive({ ...live, manual, error: undefined }),
                 busy: stageLabel(stages[current.id]),
                 error: live.error,

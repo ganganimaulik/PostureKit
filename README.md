@@ -50,8 +50,13 @@ These presets are editable starting points for the workflow, not validated clini
 
 Use **Create custom protocol** to start empty or **Customize selection** to adapt a preset.
 Check a view to include all its measurements or expand it to select individual measurements
-and sides. Selected screen and pelvic markers require manual placement. A selected heel
-close-up becomes required. Distances marked **needs scale** require calibration.
+and sides. Selected screen and pelvic markers require manual placement. Distances marked
+**needs scale** require calibration.
+
+You can finalize with one or more selected photos once you place the required landmarks on
+each included photo. If you skip a selected view, including a heel close-up, Review lists the
+missing photos and the measurements that will be omitted from the saved results. You can
+return to Capture to add photos or finalize with the photos you have.
 
 Use the selection once or name it and check **Save as clinic template**. Select a clinic
 template and choose **Customize selection** to update or delete it. Templates are local to this

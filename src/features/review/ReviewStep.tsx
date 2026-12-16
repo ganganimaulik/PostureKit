@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ALGORITHM_VERSION } from '@/config'
 import {
   bilateralPairs,
+  choices,
   finalizeBlockers,
   formatRange,
   generateObservations,
@@ -221,7 +222,19 @@ export function ReviewStep() {
     () => generateObservations(evaluated, assessment.protocol).join('\n'),
     [evaluated, assessment.protocol],
   )
-  const blockers = finalizeBlockers(assessment.protocol, viewInputs(views), assessment.focus)
+  const inputs = viewInputs(views)
+  const blockers = finalizeBlockers(assessment.protocol, inputs, assessment.focus)
+  const { focus } = assessment
+  const missingPhotos =
+    focus && !finalized && !blockers.length
+      ? choices.flatMap(({ view, items }) => {
+          if (inputs.some((input) => input.view === view.id && !input.excluded)) return []
+          const labels = items
+            .filter((item) => focus.keys.includes(item.key))
+            .map((item) => item.label)
+          return labels.length ? [{ view, labels }] : []
+        })
+      : []
 
   if (overrides === undefined) return <PageLoading />
 
@@ -282,6 +295,22 @@ export function ReviewStep() {
                 </li>
               ))}
             </ul>
+          </AlertDescription>
+        </Alert>
+      ) : missingPhotos.length ? (
+        <Alert>
+          <CircleAlert aria-hidden />
+          <AlertTitle>Selected photos missing</AlertTitle>
+          <AlertDescription>
+            You can finalize now, but these measurements will be unavailable.
+            <ul className="my-2 grid gap-1">
+              {missingPhotos.map(({ view, labels }) => (
+                <li key={view.id}>
+                  <strong>{view.label}</strong> — {labels.join(', ')}
+                </li>
+              ))}
+            </ul>
+            <Link to={`/assessments/${assessment.id}/capture`}>Add missing photos</Link>
           </AlertDescription>
         </Alert>
       ) : (

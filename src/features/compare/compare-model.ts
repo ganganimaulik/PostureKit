@@ -40,27 +40,28 @@ export function orderPair(a: Assessment, b: Assessment): [Assessment, Assessment
 
 export function compareRows(before: Assessment, after: Assessment): CompareRow[] {
   if (!sameProtocol(before, after)) throw new Error('Only assessments of one protocol compare.')
-  const a = new Map(snapshotRows(before.protocol, before.results ?? {}).map((r) => [r.key, r]))
-  return snapshotRows(after.protocol, after.results ?? {}).flatMap((rowB): CompareRow[] => {
-    const rowA = a.get(rowB.key)
+  const rows = snapshotRows(after.protocol, { ...before.results, ...after.results })
+  return rows.flatMap((row): CompareRow[] => {
+    const rowA = before.results?.[row.key]
+    const rowB = after.results?.[row.key]
     const valueA = rowA?.value ?? null
-    const valueB = rowB.value
+    const valueB = rowB?.value ?? null
     if (valueA === null && valueB === null) return []
-    const def = measurementById(rowB.measurementId)
+    const def = measurementById(row.measurementId)
     const text = (value: number | null) => (value === null ? '—' : formatValue(def, value))
     const size = (value: number) => (def.symmetric ? Math.abs(round1(value)) : round1(value))
     return [
       {
-        key: rowB.key,
-        name: resultName(rowB),
-        view: getView(rowB.view, after.protocol).phrase,
+        key: row.key,
+        name: resultName(row),
+        view: getView(row.view, after.protocol).phrase,
         before: text(valueA),
         after: text(valueB),
         change:
           valueA === null || valueB === null
             ? '—'
             : signed(round1(size(valueB) - size(valueA)), def.unit),
-        result: compareValues(def, valueA, valueB, rowB.range ?? rowA?.range ?? null),
+        result: compareValues(def, valueA, valueB, rowB?.range ?? rowA?.range ?? null),
       },
     ]
   })

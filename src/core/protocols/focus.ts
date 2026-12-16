@@ -79,7 +79,7 @@ export const focusedProtocols = [
   preset('Squat mechanics', 'squat_shin_front', 'squat_trunk', 'squat_knee'),
 ]
 
-/** Explicitly selected measurements require even the normally optional photo or manual points. */
+/** Include selected views in guided capture, even the heel close-up. Only captured views require their selected landmarks. */
 export function selectedViews({ protocol, focus }: Selection): ViewDefinition[] {
   if (!focus) return viewsFor(protocol)
   return choices.flatMap(({ view, items }) => {

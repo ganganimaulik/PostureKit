@@ -5,7 +5,9 @@ import { finishSetup, addPatient, chooseFile } from './helpers.ts'
 import { makeJpeg } from './photos.ts'
 import { reviewAndFinalize } from './flows.ts'
 
-test('focused preset requests only its selected views', async ({ page }) => {
+test('focused preset warns about both missing side photos and allows finalizing with only the front photo', async ({
+  page,
+}) => {
   await finishSetup(page)
   await addPatient(page, 'Asha Patel')
   await page.getByRole('link', { name: 'New assessment' }).click()
@@ -14,6 +16,33 @@ test('focused preset requests only its selected views', async ({ page }) => {
   await expect(page.locator('[data-view]')).toHaveCount(3)
   await expect(page.locator('[data-view="anterior"]')).toBeVisible()
   await expect(page.getByText(/Capture 3 remaining/)).toBeVisible()
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('[data-view="anterior"]').getByRole('button', { name: 'Upload photo' }).click()
+  await (
+    await chooser
+  ).setFiles({
+    name: 'front.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await makeJpeg(page, 600, 1200),
+  })
+  await expect(page.getByText('Photo added', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue to analyse' }).click()
+  await expect(page.getByRole('tab', { name: /Complete/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue to review' }).click()
+  const warning = page.getByRole('alert').filter({ hasText: 'Selected photos missing' })
+  await expect(warning.getByRole('listitem')).toHaveText([
+    /Right side.*Craniovertebral angle.*Shoulder angle/,
+    /Left side.*Craniovertebral angle.*Shoulder angle/,
+  ])
+  await expect(warning.getByRole('link', { name: 'Add missing photos' })).toHaveAttribute(
+    'href',
+    /\/capture$/,
+  )
+  await page.getByRole('button', { name: 'Finalize' }).click()
+  await expect(page.getByText('Assessment finalized.')).toBeVisible()
+  await expect(warning).toHaveCount(0)
+  await expect(page.getByRole('table').getByText('Head tilt')).toBeVisible()
+  await expect(page.getByRole('table').getByText(/Craniovertebral angle/)).toHaveCount(0)
 })
 
 test('save a one-measurement clinic template, reuse and finalize it', async ({ page }) => {

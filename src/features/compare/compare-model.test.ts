@@ -76,6 +76,23 @@ describe('compareRows', () => {
     expect(rows.some((r) => r.key === 'plumb_ant_pelvis')).toBe(false)
   })
 
+  it('keeps earlier left-side measurements in protocol order after a right-only visit', () => {
+    const right = {
+      sit_cva_r: { value: 44, status: 'abnormal', range: range(50) },
+      viewing_angle_r: { value: 15, status: 'unrated', range: null },
+    } as const
+    const rows = compareRows(
+      assessment({
+        ...before,
+        protocol: 'sitting',
+        results: { ...right, sit_cva_l: { value: 42.5, status: 'abnormal', range: range(50) } },
+      }),
+      assessment({ protocol: 'sitting', results: right }),
+    )
+    expect(rows.map((row) => row.key)).toEqual(['sit_cva_r', 'sit_cva_l', 'viewing_angle_r'])
+    expect(rows[1]).toMatchObject({ before: '42.5°', after: '—', change: '—', result: null })
+  })
+
   it('only compares one protocol', () => {
     expect(() => compareRows(before, assessment({ protocol: 'sitting' }))).toThrow('one protocol')
   })
