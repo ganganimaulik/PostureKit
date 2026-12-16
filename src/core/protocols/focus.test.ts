@@ -26,11 +26,11 @@ describe('focused protocols', () => {
     )
     expect(
       finalizeBlockers(protocol, [{ view: 'sit_right', excluded: true, landmarks: [] }], focus),
-    ).toEqual([])
+    ).toEqual([{ reason: 'no-photos' }])
   })
-  it('requires a heel photo only when selected', () => {
+  it('requires a photo for a heel-only focus', () => {
     expect(finalizeBlockers(protocol, [], { name: 'Heel', keys: ['rearfoot_l'] })).toEqual([
-      { view: 'posterior_feet', reason: 'not-captured' },
+      { reason: 'no-photos' },
     ])
   })
   it('compares identical selections independent of order or name', () => {

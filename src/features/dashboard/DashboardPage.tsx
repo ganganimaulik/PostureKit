@@ -50,7 +50,9 @@ function Drafts({ drafts }: { drafts: readonly AssessmentSummary[] }) {
                 <span className="block truncate font-medium">{who(summary)}</span>
                 <span className="block text-muted-foreground">
                   {protocolLabel(assessment)} · {formatDate(assessment.assessedAt)} ·{' '}
-                  {progress.ready} of {progress.total} views ready
+                  {progress.total
+                    ? `${progress.ready} of ${progress.total} views ready`
+                    : 'No photos yet'}
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-1 text-primary">

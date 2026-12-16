@@ -24,12 +24,20 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { measurementLabel, resultName, resultValue, resultView } from './result-text'
-import { byRegion, evaluate, liveRows, snapshotRows, toSnapshot, type ResultRow } from './results'
+import {
+  byRegion,
+  evaluate,
+  viewInputs,
+  liveRows,
+  snapshotRows,
+  toSnapshot,
+  type ResultRow,
+} from './results'
 import { useDebouncedSave } from './use-debounced-save'
 
 function blockerText(blocker: FinalizeBlocker, protocol: Assessment['protocol']): string {
+  if (blocker.reason === 'no-photos') return 'Add at least one photo to finalize.'
   const view = getView(blocker.view, protocol).label
-  if (blocker.reason === 'not-captured') return `${view}: no photo. Add one, or exclude the view.`
   const count = blocker.landmarks.length
   return `${view}: ${count} landmark${count === 1 ? '' : 's'} to place.`
 }
@@ -213,11 +221,7 @@ export function ReviewStep() {
     () => generateObservations(evaluated, assessment.protocol).join('\n'),
     [evaluated, assessment.protocol],
   )
-  const blockers = finalizeBlockers(
-    assessment.protocol,
-    views.map((v) => ({ view: v.view, landmarks: v.landmarks, excluded: !!v.excludedReason })),
-    assessment.focus,
-  )
+  const blockers = finalizeBlockers(assessment.protocol, viewInputs(views), assessment.focus)
 
   if (overrides === undefined) return <PageLoading />
 
@@ -262,14 +266,13 @@ export function ReviewStep() {
           <CircleAlert aria-hidden />
           <AlertTitle>Not ready to finalize</AlertTitle>
           <AlertDescription>
-            <p>Add missing photos or place missing landmarks to finalize.</p>
             <ul className="mt-2 grid gap-1">
               {blockers.map((blocker) => (
-                <li key={blocker.view}>
+                <li key={blocker.reason === 'no-photos' ? blocker.reason : blocker.view}>
                   <Link
                     className="underline underline-offset-2"
                     to={
-                      blocker.reason === 'not-captured'
+                      blocker.reason === 'no-photos'
                         ? `/assessments/${assessment.id}/capture`
                         : `/assessments/${assessment.id}/analyse?view=${blocker.view}`
                     }

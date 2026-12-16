@@ -127,8 +127,7 @@ Short dated entries: what was decided, and why. Newest last.
   the value (higher), abs(value) (lowerAbs), or distance to the normal range (towardRange). That
   is never looser than the raw change, and it avoids calling -0.8° → +0.9° "worse". Returns
   null when a towardRange measurement has no range.
-- **Finalize checks.** Every non-optional view must be captured or excluded (posterior_feet is
-  optional), and every included view must have all required landmarks confirmed.
+- **Finalize checks.** At least one photo is needed. Each included photo must have all required landmarks placed.
 - **Protocol data includes UI text.** View labels and phrases, landmark labels and palpation
   hints, measurement labels and one-line appendix definitions live in the registries, so the
   editor and the M6 report appendix read them from core.
@@ -237,8 +236,7 @@ Short dated entries: what was decided, and why. Newest last.
   to `capture`; steps are `setup`, `capture`, `analyse`, then placeholders for `review` (M5) and
   `report` (M6). The setup step edits the details and can delete the draft. The protocol locks
   once any view has a row (photo or exclusion).
-- **Exclude** needs a reason in the dialog (two quick picks; the repository still turns a blank
-  one into "Excluded"). The photo is kept, and "Include again" restores the view.
+- Views without photos are skipped automatically. Older drafts retain "Include again" for previously excluded views.
 - **Several photos at once** ("Add several photos"): views are guessed from file names (view ids
   and words such as front, back, left, right, heel, sit), confirmed per file, then processed one
   at a time so the model loads once.
@@ -260,7 +258,7 @@ Short dated entries: what was decided, and why. Newest last.
   `npm run test:photos` (local only, never in CI: the photos are git-ignored) runs real MediaPipe
   on `local-fixtures/` with the real GPU available (`channel: 'chromium'`), and writes a summary
   table and overlay screenshots to `test-results/photos/`.
-- **E2E** covers upload, bulk upload, the heel template, exclude and include, the analyse overlay,
+- **E2E** covers upload, bulk upload, the heel template, single-photo finalization, the analyse overlay,
   Re-run AI, resume after reload, EXIF orientation (a spliced APP1 segment), HEIC rejection,
   Chromium's fake camera, and the overlay staying on a landscape photo.
 
@@ -347,7 +345,7 @@ Short dated entries: what was decided, and why. Newest last.
 
 ## 2026-10-01 · M5
 
-- **Finalize stores a snapshot**: for every result key the value, status, the range used (with
+- **Finalize stores a snapshot**: for each included result key the value, status, the range used (with
   its sex cell and whether it was the clinic's or the default) and any secondary value, plus
   `algorithmVersion`, `finalizedAt`, the observations and the notes. A finalized assessment is
   shown from that snapshot, so later range edits don't change it.
@@ -363,12 +361,10 @@ Short dated entries: what was decided, and why. Newest last.
   save and writes the text itself.
 - **Review layout:** a results table per body region (head to foot) with matching fixed
   columns, then right vs left (pairs with at least one value; difference R − L). A missing
-  value says why: calibrate, place landmarks, no photo, view excluded, or "Not measured" in a
-  snapshot. Blockers link to the step that clears them.
+  value says why. Views without photos have no result rows. Blockers link to the step that clears them.
 - **Where an assessment opens:** `/assessments/:id` goes to Review once finalized, otherwise to
-  Capture. The dashboard's drafts resume where they are: Capture while a required view has no
-  photo, Analyse while landmarks need confirming, then Review. "N of M views ready" counts the
-  required views plus optional ones that have a photo; excluded views count as ready.
+  Capture. Dashboard drafts resume at Capture until the first photo, Analyse while landmarks
+  are missing, then Review. Progress counts only included photos.
 - **Dashboard:** drafts by last change; "Recent assessments" are the last 8 finalized.
 - **Trends** use the finalized snapshots: one series per result key, oldest first. Symmetric
   measurements are plotted as sizes, matching how they are rated (SPEC §8.5). The band is the

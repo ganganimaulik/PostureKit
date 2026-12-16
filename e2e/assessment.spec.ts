@@ -58,16 +58,7 @@ test('capture photos, then inspect the AI landmarks', async ({ page }) => {
   await upload(page, 'posterior_feet', { name: 'heels.jpg', buffer: photo })
   await expect(card(page, 'posterior_feet').getByText(/legs weren't found/)).toBeVisible()
 
-  // Exclude a view with a reason, then include it again.
-  await card(page, 'posterior_feet').getByRole('button', { name: 'Exclude' }).click()
-  const exclude = page.getByRole('dialog')
-  await exclude.getByRole('button', { name: "Patient can't stand unaided" }).click()
-  await exclude.getByRole('button', { name: 'Exclude view' }).click()
-  await expect(
-    card(page, 'posterior_feet').getByText("Excluded: Patient can't stand unaided"),
-  ).toBeVisible()
-  await card(page, 'posterior_feet').getByRole('button', { name: 'Include again' }).click()
-  await expect(card(page, 'posterior_feet').getByText(/legs weren't found/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Exclude' })).toHaveCount(0)
 
   // Analyse: one tab per photo, each with its landmarks.
   await page.getByRole('link', { name: 'Continue to analyse' }).click()

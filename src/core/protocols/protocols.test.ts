@@ -393,15 +393,12 @@ describe('view review and finalize', () => {
     })
   })
 
-  it('finalize needs each required view captured or excluded, and included views complete', () => {
-    expect(finalizeBlockers('sitting', [])).toEqual([
-      { view: 'sit_right', reason: 'not-captured' },
-      { view: 'sit_left', reason: 'not-captured' },
-    ])
+  it('finalize needs at least one photo and complete landmarks on included views', () => {
+    expect(finalizeBlockers('sitting', [])).toEqual([{ reason: 'no-photos' }])
     const standing = (['anterior', 'posterior', 'lateral_right', 'lateral_left'] as const).map(
       (view) => ({ view, landmarks: confirmedAll(view) }),
     )
-    // The heel close-up is optional.
+    expect(finalizeBlockers('standing', standing.slice(0, 1))).toEqual([])
     expect(finalizeBlockers('standing', standing)).toEqual([])
 
     const withFeet = [...standing, { view: 'posterior_feet' as const, landmarks: [] }]

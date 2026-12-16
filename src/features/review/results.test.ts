@@ -57,7 +57,7 @@ describe('review results', () => {
       status: 'borderline',
       range: { normalMax: 2, borderlineMax: 4, sex: 'any', origin: 'clinic' },
     })
-    expect(snapshot.cva_r).toEqual({ value: null, status: 'unrated', range: expect.any(Object) })
+    expect(snapshot.cva_r).toBeUndefined()
 
     const stored = snapshotRows('standing', snapshot)
     expect(stored.find((r) => r.key === 'head_tilt')).toMatchObject({
@@ -105,7 +105,10 @@ describe('review results', () => {
   })
 
   it('groups rows head to foot by region', () => {
-    const results = evaluate('sitting', [], { sex: 'unspecified', overrides: [] })
+    const results = evaluate('sitting', [view({ view: 'sit_right' })], {
+      sex: 'unspecified',
+      overrides: [],
+    })
     expect(byRegion(liveRows(results)).map((group) => group.region.id)).toEqual([
       'head',
       'screen',

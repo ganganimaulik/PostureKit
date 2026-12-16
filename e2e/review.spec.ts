@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addSittingPhotos, newSittingAssessment } from './flows.ts'
+import { addSittingPhotos, newSittingAssessment, reviewAndFinalize } from './flows.ts'
 import { addPatient, finishSetup } from './helpers.ts'
 
 // Review, finalize, reopen, the dashboard, patient trends and reference ranges (docs/SPEC.md §5,
@@ -18,7 +18,7 @@ test('review, finalize and reopen; the dashboard and trends follow', async ({ pa
   await page.goto('/')
   const drafts = page.getByRole('list', { name: 'Drafts to finish' })
   await expect(drafts).toContainText('Meera Iyer')
-  await expect(drafts).toContainText('0 of 2 views ready')
+  await expect(drafts).toContainText('No photos yet')
   await drafts.getByRole('link', { name: /Add photos/ }).click()
   await expect(page).toHaveURL(/\/capture$/)
   await page.getByRole('link', { name: 'Review', exact: true }).click()
@@ -114,4 +114,13 @@ test('edit and reset a reference range', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Reset to default' }).click()
   await expect(row).toContainText('Default')
   await expect(row).not.toContainText('Clinic')
+})
+
+test('finalizes a single sitting photo and skips the empty side', async ({ page }) => {
+  await sittingDraft(page)
+  await addSittingPhotos(page, ['sit_right'])
+  await reviewAndFinalize(page)
+  const head = page.getByRole('table', { name: 'Head and neck' })
+  await expect(head).toContainText('Craniovertebral angle (CVA) (right)')
+  await expect(head).not.toContainText('(left)')
 })

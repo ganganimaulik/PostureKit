@@ -16,7 +16,6 @@ import { cn } from '@/lib/utils'
 import { describePoseStatus, loadPoseEstimator, usePoseStatus } from '@/pose'
 import { useAssessmentContext } from './context'
 import { BulkUploadDialog } from './BulkUploadDialog'
-import { ExcludeViewDialog } from './ExcludeViewDialog'
 import { ViewCaptureCard } from './ViewCaptureCard'
 
 const errorMessage = (error: unknown) =>
@@ -37,7 +36,6 @@ export function CaptureStep() {
     error?: string
   } | null>(null)
   const [showSummary, setShowSummary] = useState(false)
-  const [excluding, setExcluding] = useState<ViewDefinition | null>(null)
   const [bulkFiles, setBulkFiles] = useState<File[] | null>(null)
   const [batchProgress, setBatchProgress] = useState<string | null>(null)
   const processing = !!batchProgress || Object.keys(stages).length > 0
@@ -237,7 +235,7 @@ export function CaptureStep() {
           {batchProgress ? (
             <output>{batchProgress}</output>
           ) : (
-            'Or drop a photo on a view. JPEG, PNG or WebP.'
+            'Drop JPEG, PNG or WebP files on a view. Views without photos are skipped.'
           )}
         </p>
       </div>
@@ -251,7 +249,6 @@ export function CaptureStep() {
             busy={stageLabel(stages[definition.id])}
             onCamera={() => setCamera(definition)}
             onFile={(file) => void addPhoto(definition.id, file)}
-            onExclude={() => setExcluding(definition)}
             onInclude={() =>
               void viewsRepo
                 .setExcluded(assessment.id, definition.id, null)
@@ -267,16 +264,14 @@ export function CaptureStep() {
           <>
             <Link
               to={`/assessments/${assessment.id}/analyse`}
-              className={buttonVariants({ variant: pending.length ? 'default' : 'outline' })}
+              className={buttonVariants({ variant: 'outline' })}
             >
               Continue to analyse
               <ArrowRight aria-hidden />
             </Link>
-            {pending.length === 0 && (
-              <Link to={`/assessments/${assessment.id}/review`} className={buttonVariants()}>
-                Continue to review <ArrowRight aria-hidden />
-              </Link>
-            )}
+            <Link to={`/assessments/${assessment.id}/review`} className={buttonVariants()}>
+              Continue to review <ArrowRight aria-hidden />
+            </Link>
           </>
         ) : (
           <Button disabled>
@@ -311,19 +306,6 @@ export function CaptureStep() {
           const view = camera
           setCamera(null)
           if (view) void addPhoto(view.id, frame)
-        }}
-      />
-      <ExcludeViewDialog
-        view={excluding}
-        onClose={() => setExcluding(null)}
-        onExclude={async (reason) => {
-          if (!excluding) return
-          try {
-            await viewsRepo.setExcluded(assessment.id, excluding.id, reason)
-            setExcluding(null)
-          } catch (error) {
-            toast.error(userMessage(error))
-          }
         }}
       />
       <BulkUploadDialog

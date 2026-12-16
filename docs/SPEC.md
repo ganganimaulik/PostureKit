@@ -135,7 +135,7 @@ Rules:
 4. **Patients**: searchable list; create/edit form (zod); detail page with profile, assessment timeline, a trend chart (pick a measurement), Compare (pick 2 finalized assessments of the same protocol) and Delete patient (type-to-confirm, removes everything for that patient).
 5. **New assessment wizard** at `/assessments/:id/<step>`; drafts are resumable:
    1. Setup: patient (pick or create), protocol, date, clinician name, complaint.
-   2. Capture: one card per view (standing: anterior, posterior, lateral_right, lateral_left, and the optional posterior_feet close-up; sitting: sit_right, sit_left) with instructions; "Use camera" or "Upload"; retake. A view can be excluded with a reason (for example, the patient can't stand unaided).
+   2. Capture: one card per view (standing: anterior, posterior, lateral_right, lateral_left, and the optional posterior_feet close-up; sitting: sit_right, sit_left) with instructions; "Use camera" or "Upload"; retake. Views without photos are skipped automatically. Finalizing requires at least one photo.
    3. Analyse: the editor (§9) per view; view tabs show status (N to review, or complete).
    4. Review: all measurements grouped head to foot; right vs left table; status chips; auto-generated observations (editable); clinician notes and recommendations. **Finalize** requires every required landmark in each included view to be placed. A single click stores the `results` snapshot and `algorithmVersion`.
    5. Report: preview, download, share, regenerate (§10).

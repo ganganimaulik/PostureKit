@@ -24,7 +24,6 @@ interface ViewCaptureCardProps {
   busy: string | null
   onCamera: () => void
   onFile: (file: File) => void
-  onExclude: () => void
   onInclude: () => void
   /** Finalized: the photo and its check only. */
   readOnly?: boolean
@@ -50,7 +49,6 @@ export function ViewCaptureCard({
   busy,
   onCamera,
   onFile,
-  onExclude,
   onInclude,
   readOnly = false,
 }: ViewCaptureCardProps) {
@@ -159,10 +157,6 @@ export function ViewCaptureCard({
             <Button variant="outline" onClick={() => input.current?.click()} disabled={!!busy}>
               <ImageUp aria-hidden />
               {captured ? 'Replace photo' : 'Upload photo'}
-            </Button>
-            <Button variant="ghost" onClick={onExclude} disabled={!!busy}>
-              <Ban aria-hidden />
-              Exclude
             </Button>
           </>
         )}

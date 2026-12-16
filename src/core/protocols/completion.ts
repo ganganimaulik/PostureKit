@@ -31,13 +31,9 @@ export interface ViewState {
 }
 
 export type FinalizeBlocker =
-  | { view: ViewId; reason: 'not-captured' }
-  | { view: ViewId; reason: 'missing-landmarks'; landmarks: string[] }
+  { reason: 'no-photos' } | { view: ViewId; reason: 'missing-landmarks'; landmarks: string[] }
 
-/**
- * What stops an assessment being finalized. Every required view must be captured or excluded
- * (the heel close-up is optional), and every included view must be complete.
- */
+/** Require at least one included photo and complete landmarks on each included photo. */
 export function finalizeBlockers(
   protocol: Protocol,
   views: readonly ViewState[],
@@ -45,18 +41,16 @@ export function finalizeBlockers(
 ): FinalizeBlocker[] {
   const byView = new Map(views.map((v) => [v.view, v]))
   const blockers: FinalizeBlocker[] = []
+  let captured = false
   for (const definition of selectedViews({ protocol, focus })) {
     const { id } = definition
     const state = byView.get(id)
-    if (!state) {
-      if (!definition.optional) blockers.push({ view: id, reason: 'not-captured' })
-      continue
-    }
-    if (state.excluded) continue
+    if (!state || state.excluded) continue
+    captured = true
     const { complete, toReview } = reviewView(id, state.landmarks, definition)
     if (!complete) blockers.push({ view: id, reason: 'missing-landmarks', landmarks: toReview })
   }
-  return blockers
+  return captured ? blockers : [{ reason: 'no-photos' }]
 }
 
 /**

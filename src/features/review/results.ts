@@ -41,13 +41,16 @@ export function viewInputs(views: readonly AssessmentView[]): ViewInput[] {
   })
 }
 
-/** Every result of the protocol for a draft, rated for the patient. */
+/** Results for included photos, rated for the patient. */
 export function evaluate(
   protocol: Protocol,
   views: readonly AssessmentView[],
   patient: { sex: Sex; overrides: readonly ReferenceRange[] },
 ): EvaluatedResult[] {
-  return evaluateResults(computeResults(protocol, viewInputs(views)), patient)
+  const results = computeResults(protocol, viewInputs(views)).filter(
+    (row) => row.reason !== 'missing-view' && row.reason !== 'excluded',
+  )
+  return evaluateResults(results, patient)
 }
 
 export const liveRows = (results: readonly EvaluatedResult[]): ResultRow[] =>

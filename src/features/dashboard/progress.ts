@@ -1,10 +1,11 @@
 import { finalizeBlockers, selectedViews, type Focus, type Protocol } from '@/core'
 import type { AssessmentView } from '@/data'
+import { viewInputs } from '@/features/review/results'
 
 export interface DraftProgress {
-  /** Views that are captured and complete, or excluded. */
+  /** Views that are captured and complete. */
   ready: number
-  /** Required views plus any optional ones that have a photo. */
+  /** Included photos. */
   total: number
   /** Where to carry on. */
   next: 'capture' | 'analyse' | 'review'
@@ -16,20 +17,11 @@ export function draftProgress(
   views: readonly AssessmentView[],
   focus?: Focus,
 ): DraftProgress {
-  const states = views.map((v) => ({
-    view: v.view,
-    landmarks: v.landmarks,
-    excluded: !!v.excludedReason,
-  }))
+  const states = viewInputs(views).filter((v) => !v.excluded)
+  const present = new Set(states.map((v) => v.view))
+  const total = selectedViews({ protocol, focus }).filter((def) => present.has(def.id)).length
+  if (!total) return { ready: 0, total: 0, next: 'capture' }
   const blockers = finalizeBlockers(protocol, states, focus)
-  const present = new Set(views.map((v) => v.view))
-  const total = selectedViews({ protocol, focus }).filter(
-    (def) => !def.optional || present.has(def.id),
-  ).length
-  const next = blockers.some((b) => b.reason === 'not-captured')
-    ? 'capture'
-    : blockers.length > 0
-      ? 'analyse'
-      : 'review'
+  const next = blockers.length ? 'analyse' : 'review'
   return { ready: total - blockers.length, total, next }
 }

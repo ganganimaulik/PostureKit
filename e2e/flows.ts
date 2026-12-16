@@ -12,9 +12,9 @@ export async function newSittingAssessment(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Sitting assessment' })).toBeVisible()
 }
 
-export async function addSittingPhotos(page: Page) {
+export async function addSittingPhotos(page: Page, views = ['sit_right', 'sit_left']) {
   const photo = await makeJpeg(page, 600, 900)
-  for (const view of ['sit_right', 'sit_left']) {
+  for (const view of views) {
     const card = page.locator(`[data-view="${view}"]`)
     const chooser = page.waitForEvent('filechooser')
     await card.getByRole('button', { name: 'Upload photo' }).click()
